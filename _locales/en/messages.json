@@ -3190,5 +3190,8 @@
   },
   "filterPresetSharp": {
     "message": "Sharp & clean (recommended)"
+  },
+  "allSitesVideoFilters": {
+    "message": "Also on other websites (right-click a page to turn off for one site)"
   }
 }

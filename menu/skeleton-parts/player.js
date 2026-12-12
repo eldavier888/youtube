@@ -124,6 +124,12 @@ extension.skeleton.main.layers.section.player.on.click = {
 						storage: 'video_filters_activate',
 						value: false
 					},
+					all_sites_video_filters: {
+						component: 'switch',
+						text: 'allSitesVideoFilters',
+						storage: 'all_sites_video_filters',
+						value: true
+					},
 					video_filters_preset: {
 						component: 'select',
 						text: 'preset',
