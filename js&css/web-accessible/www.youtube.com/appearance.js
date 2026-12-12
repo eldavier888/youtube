@@ -1276,7 +1276,20 @@ ImprovedTube.videoFilters = function () {
 	/* KEEP THE GPU PATH FREE: in fullscreen, optionally drop every filter so hardware
 	   enhancement (NVIDIA RTX Video Super Resolution / RTX Video HDR, Edge "Enhance videos")
 	   stays active - any CSS/SVG filter on <video> disables them. */
-	const gpuPriority = st.video_filters_gpu_priority === true && !!document.fullscreenElement;
+	let gpuPriority = st.video_filters_gpu_priority === true && !!document.fullscreenElement;
+
+	/* HDR GUARD: HDR streams (PQ / HLG, BT.2020, 10-bit) must never go through the
+	   filters. CSS/SVG filters force them to SDR, and the WebGL renderer reads frames
+	   as 8-bit SDR, so bright HDR values overflow into psychedelic noise (seen live on
+	   a 4K HDR video). While HDR plays, every filter steps aside; they return for SDR. */
+	const isHdr = this.isHdrStream ? this.isHdrStream() : false;
+	if ( isHdr ) {
+		if ( this._videoFiltersOn && this.showStatus && this.elements.player && this._hdrNoticeFor !== video?.src ) {
+			this._hdrNoticeFor = video?.src;
+			try { this.showStatus('HDR video – video filters paused to keep true HDR'); } catch (e) {}
+		}
+		gpuPriority = true; // reuse the "remove everything" path below
+	}
 
 	const neutral = b === 100 && c === 100 && s === 100 && h === 0 && sh === 0 && g === 1 &&
 		!soften && !clarity && !temp && !shadows && !vibrance && !adaptive;
@@ -1446,6 +1459,15 @@ ImprovedTube.videoFiltersWatch = function () {
 	document.addEventListener('fullscreenchange', later, {passive: true});
 	document.addEventListener('resize', e => { if (e.target && e.target.tagName === 'VIDEO') later(); }, true); // video 'resize' = new stream resolution
 	document.addEventListener('loadedmetadata', e => { if (e.target && e.target.tagName === 'VIDEO') later(); }, true);
+	// SDR <-> HDR can switch at the same resolution: also re-check on quality changes
+	const hookPlayer = () => {
+		const p = ImprovedTube.elements.player;
+		if (!p || p.dataset.itFiltersHdrHook) return;
+		p.dataset.itFiltersHdrHook = '1';
+		p.addEventListener('onPlaybackQualityChange', later);
+	};
+	hookPlayer();
+	document.addEventListener('yt-navigate-finish', () => { hookPlayer(); later(); });
 };
 
 /*------------------------------------------------------------------------------
@@ -1760,4 +1782,21 @@ ImprovedTube.ccIndicator = function () {
 	window.addEventListener('load', run);
 	setTimeout(run, 1000);
 })();
+};
+
+/* Is the stream currently playing HDR? Uses the player's own stats (colour
+   transfer / primaries) with the codec string as a fallback. */
+ImprovedTube.isHdrStream = function () {
+	try {
+		const p = this.elements.player;
+		const stats = p && p.getStatsForNerds ? p.getStatsForNerds() : null;
+		const color = (stats && stats.color) || '';
+		if ( /smpte2084|arib-std-b67|bt2020/i.test(color) ) { return true; }
+		const codecs = (stats && stats.codecs) || '';
+		if ( /vp09\.02/.test(codecs) ) { return true; } // VP9 profile 2 = YouTube HDR
+		const label = p && p.getPlaybackQualityLabel ? p.getPlaybackQualityLabel() : '';
+		return /HDR/i.test(label || '');
+	} catch (e) {
+		return false;
+	}
 };
