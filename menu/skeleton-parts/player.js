@@ -132,6 +132,9 @@ extension.skeleton.main.layers.section.player.on.click = {
 							text: 'normal',
 							value: 'normal'
 						}, {
+							text: 'filterPresetSharp',
+							value: 'sharp'
+						}, {
 							text: 'vivid',
 							value: 'vivid'
 						}, {

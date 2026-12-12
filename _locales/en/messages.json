@@ -3187,5 +3187,8 @@
   },
   "deband": {
     "message": "Deband (smooth colour steps in gradients) – Enhanced engine"
+  },
+  "filterPresetSharp": {
+    "message": "Sharp & clean (recommended)"
   }
 }

@@ -1454,6 +1454,8 @@ ImprovedTube.playerVideoFiltersButton = function () {
 			b = 100; c = 105; s = 115; h = -10; sh = 0; g = 1;
 		} else if (preset === 'cool') {
 			b = 102; c = 105; s = 105; h = 10; sh = 0; g = 1;
+		} else if (preset === 'sharp') {
+			b = 100; c = 100; s = 100; h = 0; sh = 2; g = 1;
 		} else if (preset === 'custom') {
 			b = Number(this.storage.video_filter_brightness); if (!isFinite(b)) b = 100;
 			c = Number(this.storage.video_filter_contrast); if (!isFinite(c)) c = 100;
@@ -1472,7 +1474,7 @@ ImprovedTube.playerVideoFiltersButton = function () {
 			opacity: isActive ? 1 : 0.55,
 			onclick: function (e) {
 				if (e.shiftKey) {
-					const presets = ['normal', 'vivid', 'cinema', 'warm', 'cool'];
+					const presets = ['normal', 'sharp', 'vivid', 'cinema', 'warm', 'cool'];
 					let current = ImprovedTube.storage.video_filters_preset || 'normal';
 					let nextIdx = (presets.indexOf(current) + 1) % presets.length;
 					let nextPreset = presets[nextIdx];

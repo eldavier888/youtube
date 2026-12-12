@@ -1249,6 +1249,10 @@ ImprovedTube.videoFilters = function () {
 		b = 100; c = 105; s = 115; h = -10; sh = 0; g = 1;
 	} else if (preset === 'cool') {
 		b = 102; c = 105; s = 105; h = 10; sh = 0; g = 1;
+	} else if (preset === 'sharp') {
+		// "Sharp & clean": measured recommendation (Enhanced engine, natural colours)
+		b = 100; c = 100; s = 100; h = 0; sh = 2; g = 1;
+		soften = 0; clarity = 0.2; temp = 0; shadows = 0; vibrance = 0;
 	} else if (preset === 'normal') {
 		b = 100; c = 100; s = 100; h = 0; sh = 0; g = 1;
 	}
@@ -1262,7 +1266,8 @@ ImprovedTube.videoFilters = function () {
 	   none at 1:1 (4K on 4K), more for 1080p on a 4K TV, most for 480p blown up. */
 	const video = this.elements.video || document.querySelector('video.html5-main-video');
 	let adaptive = 0, adaptiveRadius = 0.6, scale = 1;
-	if (st.video_filter_adaptive_sharpen === true && video && video.videoHeight) {
+	// the filters button / "Activate" is the master switch: off means everything off (incl. adaptive)
+	if (activate && (st.video_filter_adaptive_sharpen === true || preset === 'sharp') && video && video.videoHeight) {
 		const rect = video.getBoundingClientRect();
 		const shown = Math.min(rect.height, rect.width * video.videoHeight / Math.max(video.videoWidth, 1)) * (window.devicePixelRatio || 1);
 		scale = shown / video.videoHeight;
@@ -1297,11 +1302,11 @@ ImprovedTube.videoFilters = function () {
 	let styleEl = document.getElementById('it-video-filters-style');
 	let svgEl = document.getElementById('it-video-filters-svg');
 	const btn = document.querySelector('#it-video-filters-button');
-	const deband = activate ? num(st.video_filter_deband, 0) : 0; // like every manual filter, only when filters are activated
+	const deband = !activate ? 0 : preset === 'sharp' ? 0.3 : num(st.video_filter_deband, 0); // like every manual filter, only when filters are activated
 
 	/* WEBGL RENDERER: one GPU shader pass per frame for everything, including the
 	   effects SVG can't do well (CAS sharpening, true vibrance, debanding). */
-	if (st.video_filter_renderer === 'webgl' && !gpuPriority && (!neutral || deband > 0) && this.glVideo && video) {
+	if ((st.video_filter_renderer === 'webgl' || preset === 'sharp') && !gpuPriority && (!neutral || deband > 0) && this.glVideo && video) {
 		const ok = this.glVideo.start(video, {
 			brightness: b / 100, contrast: c / 100, saturation: s / 100, hue: h,
 			gamma: g, temperature: temp / 100, shadows: shadows / 100,
@@ -1569,7 +1574,8 @@ ImprovedTube.glVideo = {
 		const canvas = document.createElement('canvas');
 		canvas.id = 'it-gl-video';
 		canvas.style.cssText = 'position:absolute;pointer-events:none;z-index:1;';
-		const ctxOpts = {alpha: false, antialias: false, premultipliedAlpha: false, desynchronized: true, powerPreference: 'high-performance'};
+		// no 'desynchronized': with it, resizing the canvas left a stale old frame around the new one (measured)
+		const ctxOpts = {alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: 'high-performance'};
 		const gl = canvas.getContext('webgl2', ctxOpts) || canvas.getContext('webgl', ctxOpts);
 		if (!gl) return false;
 		const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn('[ImprovedTube] shader', gl.getShaderInfoLog(o)); return null; } return o; };
@@ -1612,7 +1618,11 @@ ImprovedTube.glVideo = {
 	testUpload: function () {
 		const gl = this.gl, v = this.video;
 		if (v.readyState < 2) return true; // not decodable yet; checked again in draw()
-		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); return true; }
+		// must target the VIDEO texture on unit 0: uploading into whatever was bound (the screen-size
+		// buffer on unit 1) resized it to the video size -> zoomed picture + stale old frame (measured)
+		gl.activeTexture(gl.TEXTURE0);
+		if (this.texVideo) gl.bindTexture(gl.TEXTURE_2D, this.texVideo);
+		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); return true; }
 		catch (e) { console.warn('[ImprovedTube] Enhanced renderer: video frames not readable, using SVG filters', e); return false; }
 	},
 
@@ -1628,7 +1638,12 @@ ImprovedTube.glVideo = {
 		let W = Math.round(vw * k * dpr), H = Math.round(vh * k * dpr);
 		const cap = Math.sqrt((3840 * 2160) / Math.max(W * H, 1));
 		if (cap < 1) { W = Math.round(W * cap); H = Math.round(H * cap); }
-		if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+		if (cv.width !== W || cv.height !== H) {
+			// A resize used to leave a stale older frame around the new one (seen in smaller
+			// players). Rebuild the renderer cleanly at the new size instead of resizing in place.
+			if (cv.width > 0 && this.frames > 0 && !this._rebuilding) { this._needsRebuild = true; return false; }
+			cv.width = W; cv.height = H;
+		}
 		const css = `left:${vr.left - op.left}px;top:${vr.top - op.top}px;width:${vr.width}px;height:${vr.height}px;object-fit:${fit};`;
 		if (this._css !== css) { this._css = css; cv.style.cssText = 'position:absolute;pointer-events:none;z-index:1;' + css; }
 		return true;
@@ -1636,7 +1651,17 @@ ImprovedTube.glVideo = {
 
 	draw: function () {
 		const gl = this.gl, v = this.video, P = this.params;
-		if (!gl || !v || !P || !this.place()) return;
+		if (!gl || !v || !P) return;
+		if (!this.place()) {
+			if (this._needsRebuild) {
+				this._needsRebuild = false;
+				const video = this.video, params = this.params;
+				this.stop();
+				this._rebuilding = true;
+				try { this.start(video, params); } finally { this._rebuilding = false; }
+			}
+			return;
+		}
 		const W = this.canvas.width, H = this.canvas.height;
 		// upload the current video frame
 		gl.activeTexture(gl.TEXTURE0);
@@ -1686,13 +1711,14 @@ ImprovedTube.glVideo = {
 	loop: function () {
 		if (this.looping) return;
 		this.looping = true;
+		const gen = this._loopGen = (this._loopGen || 0) + 1; // an older loop (before a rebuild) must stop
 		const self = this, v = this.video;
 		/* Draw on every display refresh in which the video moved on. requestVideoFrameCallback
 		   alone fires only ~every other frame once the <video> is covered (measured 30 of 60). */
 		// only redraw when a NEW decoded frame exists (or settings/layout changed) - not every refresh
 		let lastQ = -1, lastTime = -1;
 		const tick = () => {
-			if (!self.looping || self.video !== v) return;
+			if (!self.looping || self.video !== v || self._loopGen !== gen) return;
 			const q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : -2;
 			const seeked = v.paused && v.currentTime !== lastTime; // frame stepping / seeking while paused
 			if (q !== lastQ || seeked || self._dirty) {
