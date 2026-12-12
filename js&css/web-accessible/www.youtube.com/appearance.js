@@ -1224,15 +1224,22 @@ ImprovedTube.disableLikesAnimation = function () {
 VIDEO FILTERS (BRIGHTNESS, CONTRAST, SATURATION, HUE, SHARPNESS, GAMMA)
 ------------------------------------------------------------------------------*/
 ImprovedTube.videoFilters = function () {
-	const activate = this.storage.video_filters_activate === true;
-	const preset = this.storage.video_filters_preset || 'normal';
+	const st = this.storage;
+	const activate = st.video_filters_activate === true;
+	const preset = st.video_filters_preset || 'normal';
+	const num = (v, d) => { v = Number(v); return isFinite(v) ? v : d; };
 
-	let b = Number(this.storage.video_filter_brightness); if (!isFinite(b)) b = 100;
-	let c = Number(this.storage.video_filter_contrast); if (!isFinite(c)) c = 100;
-	let s = Number(this.storage.video_filter_saturation); if (!isFinite(s)) s = 100;
-	let h = Number(this.storage.video_filter_hue); if (!isFinite(h)) h = 0;
-	let sh = Number(this.storage.video_filter_sharpness); if (!isFinite(sh)) sh = 0;
-	let g = Number(this.storage.video_filter_gamma); if (!isFinite(g)) g = 1;
+	let b = num(st.video_filter_brightness, 100),
+		c = num(st.video_filter_contrast, 100),
+		s = num(st.video_filter_saturation, 100),
+		h = num(st.video_filter_hue, 0),
+		sh = num(st.video_filter_sharpness, 0),
+		g = num(st.video_filter_gamma, 1),
+		soften = num(st.video_filter_soften, 0),          // 0..1   light blur that hides compression blocks/noise
+		clarity = num(st.video_filter_clarity, 0),        // 0..1   large-radius local contrast ("depth")
+		temp = num(st.video_filter_temperature, 0),       // -50..50 warm(+)/cool(-) white balance
+		shadows = num(st.video_filter_shadows, 0),        // 0..30  lift dark detail without greying blacks
+		vibrance = num(st.video_filter_vibrance, 0);      // 0..100 boosts muted colours more than vivid ones
 
 	if (preset === 'vivid') {
 		b = 105; c = 115; s = 140; h = 0; sh = 1; g = 1;
@@ -1245,18 +1252,71 @@ ImprovedTube.videoFilters = function () {
 	} else if (preset === 'normal') {
 		b = 100; c = 100; s = 100; h = 0; sh = 0; g = 1;
 	}
+	if (!activate) {
+		b = 100; c = 100; s = 100; h = 0; sh = 0; g = 1;
+		soften = 0; clarity = 0; temp = 0; shadows = 0; vibrance = 0;
+	}
+
+	/* ADAPTIVE SHARPENING: works independently of the manual filters.
+	   Amount follows how much the video is ENLARGED on screen (device pixels / stream pixels):
+	   none at 1:1 (4K on 4K), more for 1080p on a 4K TV, most for 480p blown up. */
+	const video = this.elements.video || document.querySelector('video.html5-main-video');
+	let adaptive = 0, adaptiveRadius = 0.6, scale = 1;
+	if (st.video_filter_adaptive_sharpen === true && video && video.videoHeight) {
+		const rect = video.getBoundingClientRect();
+		const shown = Math.min(rect.height, rect.width * video.videoHeight / Math.max(video.videoWidth, 1)) * (window.devicePixelRatio || 1);
+		scale = shown / video.videoHeight;
+		const strength = num(st.video_filter_adaptive_strength, 1); // 0.5 subtle .. 2 strong
+		if (scale > 1.1) {
+			adaptive = Math.min((scale - 1) * 0.45, 1.2) * strength;
+			adaptiveRadius = Math.min(Math.max(0.45 * scale, 0.5), 1.6);
+		}
+	}
+
+	/* KEEP THE GPU PATH FREE: in fullscreen, optionally drop every filter so hardware
+	   enhancement (NVIDIA RTX Video Super Resolution / RTX Video HDR, Edge "Enhance videos")
+	   stays active - any CSS/SVG filter on <video> disables them. */
+	const gpuPriority = st.video_filters_gpu_priority === true && !!document.fullscreenElement;
+
+	const neutral = b === 100 && c === 100 && s === 100 && h === 0 && sh === 0 && g === 1 &&
+		!soften && !clarity && !temp && !shadows && !vibrance && !adaptive;
 
 	let styleEl = document.getElementById('it-video-filters-style');
 	let svgEl = document.getElementById('it-video-filters-svg');
+	const btn = document.querySelector('#it-video-filters-button');
+	const deband = activate ? num(st.video_filter_deband, 0) : 0; // like every manual filter, only when filters are activated
 
-	if (!activate || (b === 100 && c === 100 && s === 100 && h === 0 && sh === 0 && g === 1)) {
+	/* WEBGL RENDERER: one GPU shader pass per frame for everything, including the
+	   effects SVG can't do well (CAS sharpening, true vibrance, debanding). */
+	if (st.video_filter_renderer === 'webgl' && !gpuPriority && (!neutral || deband > 0) && this.glVideo && video) {
+		const ok = this.glVideo.start(video, {
+			brightness: b / 100, contrast: c / 100, saturation: s / 100, hue: h,
+			gamma: g, temperature: temp / 100, shadows: shadows / 100,
+			vibrance: vibrance / 100, sharpen: Math.min(sh / 5 + adaptive * 0.6, 1),
+			soften: soften, clarity: clarity, deband: deband
+		});
+		if (ok) {
+			if (styleEl) styleEl.remove();
+			if (svgEl) svgEl.remove();
+			if (btn) { btn.style.opacity = '1'; btn.classList.add('it-video-filters-active'); }
+			if (!this._videoFiltersOn && st.video_filters_gpu_notice !== false && this.showStatus && this.elements.player) {
+				try { this.showStatus('Enhanced renderer on – GPU video enhancement paused'); } catch (e) {}
+			}
+			this._videoFiltersOn = true;
+			return;
+		}
+		// WebGL unavailable or video frames not readable -> fall through to SVG filters
+	}
+	if (this.glVideo) this.glVideo.stop();
+
+	if (neutral || gpuPriority) {
 		if (styleEl) styleEl.remove();
 		if (svgEl) svgEl.remove();
-		const btn = document.querySelector('#it-video-filters-button');
 		if (btn) {
 			btn.style.opacity = '0.55';
 			btn.classList.remove('it-video-filters-active');
 		}
+		this._videoFiltersOn = false;
 		return;
 	}
 
@@ -1264,66 +1324,317 @@ ImprovedTube.videoFilters = function () {
 		svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 		svgEl.id = 'it-video-filters-svg';
 		svgEl.style.cssText = 'position: absolute; width: 0; height: 0; pointer-events: none;';
+		svgEl.setAttribute('color-interpolation-filters', 'sRGB');
 		document.documentElement.appendChild(svgEl);
 	}
 
-	let svgFilterUrl = '';
+	/* SVG FILTER GRAPH. Built from GPU-friendly primitives (blur, colour matrix,
+	   component transfer, arithmetic composite). The old 3x3 feConvolveMatrix runs on
+	   the CPU in Chromium and stutters on 4K, so it is only used for method 'classic'. */
+	const ns = 'http://www.w3.org/2000/svg';
+	const el = (tag, attrs, parent) => {
+		const n = document.createElementNS(ns, tag);
+		for (const k in attrs) n.setAttribute(k, attrs[k]);
+		(parent || filter).appendChild(n);
+		return n;
+	};
+	const LUMA = '0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0';
+	let last = 'SourceGraphic', n = 0;
+	const id = () => 'r' + (++n);
 
-	if (sh > 0 || g !== 1) {
-		svgFilterUrl = ' url(#it-video-filter)';
-		const center = (1 + 4 * sh).toFixed(2);
-		const neg = (-sh).toFixed(2);
-		const kernel = `0 ${neg} 0 ${neg} ${center} ${neg} 0 ${neg} 0`;
-		const exp = g > 0 ? (1 / g).toFixed(3) : '1';
+	svgEl.textContent = '';
+	const filter = el('filter', {id: 'it-video-filter', x: '0', y: '0', width: '1', height: '1', 'color-interpolation-filters': 'sRGB'}, svgEl);
 
-		svgEl.textContent = '';
+	/* Unsharp mask in ONE arithmetic step: out = (1+a)*in - a*blur(in).
+	   (feComposite arithmetic also runs on the alpha channel and on premultiplied
+	   colours, so every step must keep k1+k2+k3+k4 = 1 for alpha - an encoded
+	   "detail around 0.5" intermediate breaks; measured, see tests.) */
+	const lumaUnsharp = (amount, radius) => {
+		const blur = id(), out = id();
+		el('feGaussianBlur', {in: last, stdDeviation: radius.toFixed(2), edgeMode: 'duplicate', result: blur});
+		el('feComposite', {in: last, in2: blur, operator: 'arithmetic', k1: 0, k2: (1 + amount).toFixed(3), k3: (-amount).toFixed(3), k4: 0, result: out});
+		last = out;
+	};
 
-		const ns = 'http://www.w3.org/2000/svg';
-		const filter = document.createElementNS(ns, 'filter');
-		filter.setAttribute('id', 'it-video-filter');
-
-		if (sh > 0) {
-			const feConvolveMatrix = document.createElementNS(ns, 'feConvolveMatrix');
-			feConvolveMatrix.setAttribute('order', '3');
-			feConvolveMatrix.setAttribute('preserveAlpha', 'true');
-			feConvolveMatrix.setAttribute('kernelMatrix', kernel);
-			feConvolveMatrix.setAttribute('result', 'sharp');
-			filter.appendChild(feConvolveMatrix);
-		}
-
-		if (g !== 1) {
-			const feComponentTransfer = document.createElementNS(ns, 'feComponentTransfer');
-			if (sh > 0) {
-				feComponentTransfer.setAttribute('in', 'sharp');
-			}
-
-			['feFuncR', 'feFuncG', 'feFuncB'].forEach(funcType => {
-				const feFunc = document.createElementNS(ns, funcType);
-				feFunc.setAttribute('type', 'gamma');
-				feFunc.setAttribute('exponent', exp);
-				feComponentTransfer.appendChild(feFunc);
-			});
-			filter.appendChild(feComponentTransfer);
-		}
-
-		svgEl.appendChild(filter);
-	} else {
-		svgEl.textContent = '';
+	// 1. Soften / de-block first, so sharpening does not amplify compression noise
+	if (soften > 0) {
+		const blur = id(), out = id();
+		el('feGaussianBlur', {in: last, stdDeviation: (0.4 + soften * 0.9).toFixed(2), edgeMode: 'duplicate', result: blur});
+		const m = Math.min(soften, 1) * 0.85;
+		el('feComposite', {in: last, in2: blur, operator: 'arithmetic', k1: 0, k2: (1 - m).toFixed(3), k3: m.toFixed(3), k4: 0, result: out});
+		last = out;
 	}
+
+	// 2. Sharpening: manual slider (0..5) + adaptive amount
+	const method = st.video_filter_sharpen_method || 'luma';
+	if (sh > 0 && method === 'classic') {
+		const center = (1 + 4 * sh).toFixed(2), neg = (-sh).toFixed(2), out = id();
+		el('feConvolveMatrix', {in: last, order: '3', preserveAlpha: 'true', kernelMatrix: `0 ${neg} 0 ${neg} ${center} ${neg} 0 ${neg} 0`, result: out});
+		last = out;
+	} else if (sh > 0) {
+		lumaUnsharp(sh * 0.35, 0.8);
+	}
+	if (adaptive > 0) lumaUnsharp(adaptive, adaptiveRadius);
+
+	// 3. Clarity: very wide, gentle unsharp mask = local contrast / depth
+	if (clarity > 0) lumaUnsharp(clarity * 0.45, 12);
+
+	/* 4. Vibrance (SVG fallback): a gentle saturation lift. True per-pixel vibrance
+	   (muted colours boosted more than vivid ones) needs the WebGL renderer. */
+	if (vibrance > 0) {
+		const out = id();
+		el('feColorMatrix', {in: last, type: 'saturate', values: (1 + vibrance / 100 * 0.5).toFixed(3), result: out});
+		last = out;
+	}
+
+	// 5. Tone: temperature (white balance), shadow lift, gamma
+	if (temp || shadows || g !== 1) {
+		const t = temp / 100, lift = shadows / 100, exp = g > 0 ? 1 / g : 1;
+		const ct = el('feComponentTransfer', {in: last, result: id()});
+		const table = gain => {
+			const pts = [];
+			for (let i = 0; i <= 16; i++) {
+				let x = i / 16;
+				x = Math.pow(x, exp);                                  // gamma
+				x = x + lift * Math.pow(1 - x, 3) * (x > 0.004 ? 1 : 0); // lift shadows, keep true black
+				pts.push(Math.min(Math.max(x * gain, 0), 1).toFixed(4));
+			}
+			return pts.join(' ');
+		};
+		el('feFuncR', {type: 'table', tableValues: table(1 + t * 0.35)}, ct);
+		el('feFuncG', {type: 'table', tableValues: table(1 + t * 0.05)}, ct);
+		el('feFuncB', {type: 'table', tableValues: table(1 - t * 0.35)}, ct);
+		last = ct.getAttribute('result');
+	}
+
+	const needsSvg = last !== 'SourceGraphic';
+	if (!needsSvg) svgEl.textContent = '';
 
 	if (!styleEl) {
 		styleEl = document.createElement('style');
 		styleEl.id = 'it-video-filters-style';
 		document.documentElement.appendChild(styleEl);
 	}
+	const css = [];
+	if (b !== 100) css.push(`brightness(${b}%)`);
+	if (c !== 100) css.push(`contrast(${c}%)`);
+	if (s !== 100) css.push(`saturate(${s}%)`);
+	if (h !== 0) css.push(`hue-rotate(${h}deg)`);
+	if (needsSvg) css.push('url(#it-video-filter)');
+	styleEl.textContent = `.html5-video-player video { filter: ${css.join(' ')} !important; }`;
 
-	const filterCss = `brightness(${b}%) contrast(${c}%) saturate(${s}%) hue-rotate(${h}deg)${svgFilterUrl}`;
-	styleEl.textContent = `.html5-video-player video { filter: ${filterCss} !important; }`;
-
-	const btn = document.querySelector('#it-video-filters-button');
 	if (btn) {
 		btn.style.opacity = '1';
 		btn.classList.add('it-video-filters-active');
+	}
+
+	// one-time notice: filters pause hardware enhancement (RTX VSR / Edge "Enhance videos")
+	if (!this._videoFiltersOn && st.video_filters_gpu_notice !== false && this.showStatus && this.elements.player) {
+		try { this.showStatus('Video filters on – GPU video enhancement paused'); } catch (e) {}
+	}
+	this._videoFiltersOn = true;
+};
+
+/* Re-evaluate when the stream resolution or the on-screen size changes
+   (adaptive sharpening depends on both; GPU-priority depends on fullscreen). */
+ImprovedTube.videoFiltersWatch = function () {
+	if (this._videoFiltersWatching) return;
+	this._videoFiltersWatching = true;
+	let timer;
+	const later = () => { clearTimeout(timer); timer = setTimeout(() => ImprovedTube.videoFilters(), 300); };
+	window.addEventListener('resize', later, {passive: true});
+	document.addEventListener('fullscreenchange', later, {passive: true});
+	document.addEventListener('resize', e => { if (e.target && e.target.tagName === 'VIDEO') later(); }, true); // video 'resize' = new stream resolution
+	document.addEventListener('loadedmetadata', e => { if (e.target && e.target.tagName === 'VIDEO') later(); }, true);
+};
+
+/*------------------------------------------------------------------------------
+ENHANCED RENDERER (WebGL)  - video_filter_renderer = 'webgl'
+Draws every video frame through one fragment shader on a canvas laid exactly over
+the <video> (same box, same object-fit), rendered at the on-screen DEVICE resolution
+so upscaling + sharpening happen together. The <video> keeps playing underneath at
+full opacity (covered by the opaque canvas; opacity 0 would stop frame delivery). Falls back to SVG filters if WebGL is missing or frames aren't readable.
+Effects: CAS-style contrast-adaptive sharpening (no halos), true vibrance, debanding
+(with dither), soften, clarity, and all tone/colour controls.
+------------------------------------------------------------------------------*/
+ImprovedTube.glVideo = {
+	VERT: 'attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }',
+	FRAG: [
+		'precision highp float;',
+		'varying vec2 uv; uniform sampler2D t; uniform vec2 px;',
+		'uniform float bri, con, sat, hue, gam, temp, sha, vib, shp, sof, cla, deb;',
+		'float L(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }',
+		'vec3 T(vec2 o){ return texture2D(t, uv + o*px).rgb; }',
+		'float hash(vec2 q){ return fract(sin(dot(q, vec2(12.9898,78.233))) * 43758.5453); }',
+		'void main(){',
+		'  vec3 c = T(vec2(0.));',
+		'  vec3 n = T(vec2(0.,-1.)), s = T(vec2(0.,1.)), w = T(vec2(-1.,0.)), e = T(vec2(1.,0.));',
+		/* deband: if 4 far samples are all close to the pixel, it is a smooth gradient -> average + dither */
+		'  if (deb > 0.) {',
+		'    float a = hash(uv) * 6.2832, r = 4. + 12. * deb;',
+		'    vec2 d1 = vec2(cos(a), sin(a)) * r, d2 = vec2(-d1.y, d1.x);',
+		'    vec3 s1 = T(d1), s2 = T(-d1), s3 = T(d2), s4 = T(-d2);',
+		'    vec3 avg = (s1+s2+s3+s4) * .25;',
+		'    vec3 diff = max(max(abs(s1-c), abs(s2-c)), max(abs(s3-c), abs(s4-c)));',
+		'    float th = .006 + .012 * deb;',
+		'    if (max(diff.r, max(diff.g, diff.b)) < th) c = avg;',
+		'    c += (hash(uv * 1.7 + .31) - .5) / 255.;',
+		'  }',
+		/* soften: blend toward the 5-tap mean */
+		'  if (sof > 0.) c = mix(c, (c + n + s + w + e) * .2, sof * .8);',
+		/* CAS-style sharpening: weight from local min/max, so already-contrasty edges get less */
+		'  if (shp > 0.) {',
+		'    vec3 mn = min(c, min(min(n, s), min(w, e)));',
+		'    vec3 mx = max(c, max(max(n, s), max(w, e)));',
+		'    vec3 amp = sqrt(clamp(min(mn, 1. - mx) / max(mx, 1e-4), 0., 1.));',
+		'    vec3 wgt = -amp * shp * .25;',  /* scales from exactly 0 (old form had a built-in minimum of -1/8) */
+		'    c = clamp((c + wgt * (n + s + w + e)) / (1. + 4. * wgt), 0., 1.);',
+		'  }',
+		/* clarity: luminance local contrast against a wide 8-tap ring */
+		'  if (cla > 0.) {',
+		'    float R = 14.; vec3 ring = vec3(0.);',
+		'    for (int i = 0; i < 8; i++) { float a = float(i) * .7854; ring += T(vec2(cos(a), sin(a)) * R); }',
+		'    float d = L(c) - L(ring / 8.);',
+		'    c = clamp(c + d * cla * .6, 0., 1.);',
+		'  }',
+		/* tone */
+		'  c = pow(max(c, 0.), vec3(1. / gam));',
+		'  c = c + sha * pow(1. - c, vec3(3.)) * step(.004, c);',
+		'  c = (c - .5) * con + .5;',
+		'  c *= bri;',
+		'  c *= vec3(1. + temp * .35, 1. + temp * .05, 1. - temp * .35);',
+		/* saturation, then vibrance weighted by how muted the pixel is */
+		'  float y = L(c);',
+		'  c = mix(vec3(y), c, sat);',
+		'  if (vib > 0.) { float cs = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); c = mix(vec3(y), c, 1. + vib * 1.2 * (1. - clamp(cs * 1.6, 0., 1.))); }',
+		/* hue rotation around the grey axis */
+		'  if (hue != 0.) { float a = radians(hue), cs = cos(a), sn = sin(a); vec3 k = vec3(.57735); c = c * cs + cross(k, c) * sn + k * dot(k, c) * (1. - cs); }',
+		'  gl_FragColor = vec4(clamp(c, 0., 1.), 1.);',
+		'}'
+	].join('\n'),
+
+	start: function (video, params) {
+		this.params = params;
+		this._dirty = true;
+		if (this.video !== video) this.stop();
+		if (!this.gl && !this.init(video)) return false;
+		if (!this.testUpload()) { this.stop(); this.failed = true; return false; }
+		// the <video> stays visible underneath: at opacity 0 Chrome stops presenting frames (measured: 0 fps)
+		this.draw();
+		this.loop();
+		return true;
+	},
+
+	init: function (video) {
+		if (this.failed) return false;
+		const canvas = document.createElement('canvas');
+		canvas.id = 'it-gl-video';
+		canvas.style.cssText = 'position:absolute;pointer-events:none;z-index:1;';
+		const gl = canvas.getContext('webgl', {alpha: false, antialias: false, premultipliedAlpha: false, desynchronized: true, powerPreference: 'high-performance'});
+		if (!gl) return false;
+		const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn('[ImprovedTube] shader', gl.getShaderInfoLog(o)); return null; } return o; };
+		const vs = sh(gl.VERTEX_SHADER, this.VERT), fs = sh(gl.FRAGMENT_SHADER, this.FRAG);
+		if (!vs || !fs) return false;
+		const prog = gl.createProgram();
+		gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+		if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+		gl.useProgram(prog);
+		const buf = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+		const loc = gl.getAttribLocation(prog, 'p');
+		gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+		const tex = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_2D, tex);
+		[[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]));
+		this.u = {};
+		['t', 'px', 'bri', 'con', 'sat', 'hue', 'gam', 'temp', 'sha', 'vib', 'shp', 'sof', 'cla', 'deb'].forEach(k => { this.u[k] = gl.getUniformLocation(prog, k); });
+		this.canvas = canvas; this.gl = gl; this.video = video;
+		video.parentNode.insertBefore(canvas, video.nextSibling);
+		return true;
+	},
+
+	// reading frames of a cross-origin video throws SecurityError; detect once
+	testUpload: function () {
+		const gl = this.gl, v = this.video;
+		if (v.readyState < 2) return true; // not decodable yet; checked again in draw()
+		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); return true; }
+		catch (e) { console.warn('[ImprovedTube] Enhanced renderer: video frames not readable, using SVG filters', e); return false; }
+	},
+
+	place: function () {
+		const v = this.video, cv = this.canvas;
+		const vw = v.videoWidth, vh = v.videoHeight;
+		if (!vw || !vh) return false;
+		const vr = v.getBoundingClientRect(), op = cv.offsetParent ? cv.offsetParent.getBoundingClientRect() : {left: 0, top: 0};
+		const fit = getComputedStyle(v).objectFit === 'cover' ? 'cover' : 'contain';
+		const k = fit === 'cover' ? Math.max(vr.width / vw, vr.height / vh) : Math.min(vr.width / vw, vr.height / vh);
+		const dpr = window.devicePixelRatio || 1;
+		// render at on-screen device resolution (keeps upscale+sharpen in one pass), capped at 4K area
+		let W = Math.round(vw * k * dpr), H = Math.round(vh * k * dpr);
+		const cap = Math.sqrt((3840 * 2160) / Math.max(W * H, 1));
+		if (cap < 1) { W = Math.round(W * cap); H = Math.round(H * cap); }
+		if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+		const css = `left:${vr.left - op.left}px;top:${vr.top - op.top}px;width:${vr.width}px;height:${vr.height}px;object-fit:${fit};`;
+		if (this._css !== css) { this._css = css; cv.style.cssText = 'position:absolute;pointer-events:none;z-index:1;' + css; }
+		return true;
+	},
+
+	draw: function () {
+		const gl = this.gl, v = this.video, P = this.params;
+		if (!gl || !v || !P || !this.place()) return;
+		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); }
+		catch (e) { this.failed = true; this.stop(); ImprovedTube.videoFilters(); return; }
+		gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+		const u = this.u;
+		gl.uniform1i(u.t, 0);
+		gl.uniform2f(u.px, 1 / v.videoWidth, 1 / v.videoHeight);
+		gl.uniform1f(u.bri, P.brightness); gl.uniform1f(u.con, P.contrast); gl.uniform1f(u.sat, P.saturation);
+		gl.uniform1f(u.hue, P.hue); gl.uniform1f(u.gam, P.gamma || 1); gl.uniform1f(u.temp, P.temperature);
+		gl.uniform1f(u.sha, P.shadows); gl.uniform1f(u.vib, P.vibrance); gl.uniform1f(u.shp, P.sharpen);
+		gl.uniform1f(u.sof, P.soften); gl.uniform1f(u.cla, P.clarity); gl.uniform1f(u.deb, P.deband);
+		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+		this.frames = (this.frames || 0) + 1;
+	},
+
+	loop: function () {
+		if (this.looping) return;
+		this.looping = true;
+		const self = this, v = this.video;
+		/* Draw on every display refresh in which the video moved on. requestVideoFrameCallback
+		   alone fires only ~every other frame once the <video> is covered (measured 30 of 60). */
+		// only redraw when a NEW decoded frame exists (or settings/layout changed) - not every refresh
+		let lastQ = -1, lastTime = -1;
+		const tick = () => {
+			if (!self.looping || self.video !== v) return;
+			const q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : -2;
+			const seeked = v.paused && v.currentTime !== lastTime; // frame stepping / seeking while paused
+			if (q !== lastQ || seeked || self._dirty) {
+				lastQ = q; lastTime = v.currentTime; self._dirty = false;
+				self.draw();
+			}
+			requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+		// layout changes while paused (resize, fullscreen) need a redraw too
+		this._onResize = () => self.draw();
+		window.addEventListener('resize', this._onResize, {passive: true});
+		document.addEventListener('fullscreenchange', this._onResize, {passive: true});
+	},
+
+	stop: function () {
+		this.looping = false;
+		if (this._onResize) {
+			window.removeEventListener('resize', this._onResize);
+			document.removeEventListener('fullscreenchange', this._onResize);
+			this._onResize = null;
+		}
+		// (video was never hidden; the opaque canvas simply covered it)
+		if (this.canvas) this.canvas.remove();
+		const lose = this.gl && this.gl.getExtension('WEBGL_lose_context');
+		if (lose) lose.loseContext();
+		this.canvas = this.gl = this.video = null;
+		this._css = null;
 	}
 };
 

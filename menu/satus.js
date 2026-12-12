@@ -1347,7 +1347,10 @@ satus.components.textField = function (component, skeleton) {
 	}
 
 	if (component.skeleton.storage) {
-		component.value = component.storage.value;
+		var stored = component.storage.value;
+		// empty storage must show an empty field, not the text "undefined"
+		// (also clears a literal "undefined" saved by the old bug)
+		component.value = satus.isset(stored) && stored !== 'undefined' ? stored :(satus.isset(skeleton.value) ? skeleton.value : '');
 	}
 
 	selection.setAttribute('disabled', '');

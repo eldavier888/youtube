@@ -1,8 +1,10 @@
 {
-  "dontShortenTitles": { 	"message": "Full Video Titles (don't shorten)" },
-	 "preferredDubbingLanguage": {
-		"message": "Preferred auto-dubbing language"
-	},
+  "dontShortenTitles": {
+    "message": "Full Video Titles (don't shorten)"
+  },
+  "preferredDubbingLanguage": {
+    "message": "Preferred auto-dubbing language"
+  },
   "hideSuggestedAction": {
     "message": "Hide Suggested Action 'View products'"
   },
@@ -1551,8 +1553,8 @@
   "thumbnails": {
     "message": "Thumbnails"
   },
-  "thumbnailGrayscale":{
-    "message":"Thumbnail Grayscale"
+  "thumbnailGrayscale": {
+    "message": "Thumbnail Grayscale"
   },
   "thumbnailSize": {
     "message": "Thumbnail Size"
@@ -1789,7 +1791,7 @@
     "message": "Channel Whitelisted for Smart Speed!"
   },
   "autoVideoRecovery": {
-  "message": "Auto video recovery"
+    "message": "Auto video recovery"
   },
   "hideWatchLaterVideos": {
     "message": "Hide Watch Later Videos"
@@ -1943,6 +1945,1247 @@
   },
   "smartSpeedAddSelectedLanguage": {
     "message": "➕ Add Selected Language"
+  },
+  "Shorts": {
+    "message": "Shorts"
+  },
+  "Classic": {
+    "message": "Classic"
+  },
+  "TransparentBackground": {
+    "message": "Transparent background"
+  },
+  "Focus": {
+    "message": "Focus"
+  },
+  "Titles": {
+    "message": "Titles"
+  },
+  "shorts": {
+    "message": "Shorts"
+  },
+  "community": {
+    "message": "Community"
+  },
+  "posts": {
+    "message": "Posts"
+  },
+  "streams": {
+    "message": "Streams"
+  },
+  "releases": {
+    "message": "Releases"
+  },
+  "Afghanistan": {
+    "message": "Afghanistan"
+  },
+  "Albania": {
+    "message": "Albania"
+  },
+  "Algeria": {
+    "message": "Algeria"
+  },
+  "AmericanSamoa": {
+    "message": "American Samoa"
+  },
+  "Andorra": {
+    "message": "Andorra"
+  },
+  "Angola": {
+    "message": "Angola"
+  },
+  "Anguilla": {
+    "message": "Anguilla"
+  },
+  "Antarctica": {
+    "message": "Antarctica"
+  },
+  "AntiguaandBarbuda": {
+    "message": "Antigua and Barbuda"
+  },
+  "Argentina": {
+    "message": "Argentina"
+  },
+  "Armenia": {
+    "message": "Armenia"
+  },
+  "Aruba": {
+    "message": "Aruba"
+  },
+  "Australia": {
+    "message": "Australia"
+  },
+  "Austria": {
+    "message": "Austria"
+  },
+  "Azerbaijan": {
+    "message": "Azerbaijan"
+  },
+  "Bahrain": {
+    "message": "Bahrain"
+  },
+  "BailiwickofGuernsey": {
+    "message": "Bailiwick of Guernsey"
+  },
+  "Bangladesh": {
+    "message": "Bangladesh"
+  },
+  "Barbados": {
+    "message": "Barbados"
+  },
+  "Belarus": {
+    "message": "Belarus"
+  },
+  "Belgium": {
+    "message": "Belgium"
+  },
+  "Belize": {
+    "message": "Belize"
+  },
+  "Benin": {
+    "message": "Benin"
+  },
+  "Bermuda": {
+    "message": "Bermuda"
+  },
+  "Bhutan": {
+    "message": "Bhutan"
+  },
+  "Bolivia": {
+    "message": "Bolivia"
+  },
+  "Bonaire": {
+    "message": "Bonaire"
+  },
+  "BosniaandHerzegovina": {
+    "message": "Bosnia and Herzegovina"
+  },
+  "Botswana": {
+    "message": "Botswana"
+  },
+  "BouvetIsland": {
+    "message": "Bouvet Island"
+  },
+  "Brazil": {
+    "message": "Brazil"
+  },
+  "BritishIndianOceanTerritory": {
+    "message": "British Indian Ocean Territory"
+  },
+  "BritishVirginIslands": {
+    "message": "British Virgin Islands"
+  },
+  "Brunei": {
+    "message": "Brunei"
+  },
+  "Bulgaria": {
+    "message": "Bulgaria"
+  },
+  "BurkinaFaso": {
+    "message": "Burkina Faso"
+  },
+  "Burundi": {
+    "message": "Burundi"
+  },
+  "Cambodia": {
+    "message": "Cambodia"
+  },
+  "Cameroon": {
+    "message": "Cameroon"
+  },
+  "Canada": {
+    "message": "Canada"
+  },
+  "CapeVerde": {
+    "message": "Cape Verde"
+  },
+  "CaymanIslands": {
+    "message": "Cayman Islands"
+  },
+  "CentralAfricanRepublic": {
+    "message": "Central African Republic"
+  },
+  "Chad": {
+    "message": "Chad"
+  },
+  "Chile": {
+    "message": "Chile"
+  },
+  "China": {
+    "message": "China"
+  },
+  "ChristmasIsland": {
+    "message": "Christmas Island"
+  },
+  "CollectivityofSaintMartin": {
+    "message": "Collectivity of Saint Martin"
+  },
+  "Colombia": {
+    "message": "Colombia"
+  },
+  "Comoros": {
+    "message": "Comoros"
+  },
+  "CookIslands": {
+    "message": "Cook Islands"
+  },
+  "CostaRica": {
+    "message": "Costa Rica"
+  },
+  "Croatia": {
+    "message": "Croatia"
+  },
+  "Cuba": {
+    "message": "Cuba"
+  },
+  "Cyprus": {
+    "message": "Cyprus"
+  },
+  "CzechRepublic": {
+    "message": "Czech Republic"
+  },
+  "DemocraticRepublicoftheCongo": {
+    "message": "Democratic Republic of the Congo"
+  },
+  "Denmark": {
+    "message": "Denmark"
+  },
+  "Djibouti": {
+    "message": "Djibouti"
+  },
+  "Dominica": {
+    "message": "Dominica"
+  },
+  "DominicanRepublic": {
+    "message": "Dominican Republic"
+  },
+  "EastTimor": {
+    "message": "East Timor"
+  },
+  "Ecuador": {
+    "message": "Ecuador"
+  },
+  "Egypt": {
+    "message": "Egypt"
+  },
+  "ElSalvador": {
+    "message": "El Salvador"
+  },
+  "EquatorialGuinea": {
+    "message": "Equatorial Guinea"
+  },
+  "Eritrea": {
+    "message": "Eritrea"
+  },
+  "Estonia": {
+    "message": "Estonia"
+  },
+  "Eswatini": {
+    "message": "Eswatini"
+  },
+  "Ethiopia": {
+    "message": "Ethiopia"
+  },
+  "FalklandIslands": {
+    "message": "Falkland Islands"
+  },
+  "FaroeIslands": {
+    "message": "Faroe Islands"
+  },
+  "FederatedStatesofMicronesia": {
+    "message": "Federated States of Micronesia"
+  },
+  "Fiji": {
+    "message": "Fiji"
+  },
+  "Finland": {
+    "message": "Finland"
+  },
+  "France": {
+    "message": "France"
+  },
+  "FrenchGuiana": {
+    "message": "French Guiana"
+  },
+  "FrenchPolynesia": {
+    "message": "French Polynesia"
+  },
+  "FrenchSouthernandAntarcticLands": {
+    "message": "French Southern and Antarctic Lands"
+  },
+  "Gabon": {
+    "message": "Gabon"
+  },
+  "Germany": {
+    "message": "Germany"
+  },
+  "Ghana": {
+    "message": "Ghana"
+  },
+  "Gibraltar": {
+    "message": "Gibraltar"
+  },
+  "Greece": {
+    "message": "Greece"
+  },
+  "Greenland": {
+    "message": "Greenland"
+  },
+  "Grenada": {
+    "message": "Grenada"
+  },
+  "Guadeloupe": {
+    "message": "Guadeloupe"
+  },
+  "Guam": {
+    "message": "Guam"
+  },
+  "Guatemala": {
+    "message": "Guatemala"
+  },
+  "Guinea": {
+    "message": "Guinea"
+  },
+  "Guyana": {
+    "message": "Guyana"
+  },
+  "Haiti": {
+    "message": "Haiti"
+  },
+  "HeardIslandandMcDonaldIslands": {
+    "message": "Heard Island and McDonald Islands"
+  },
+  "HolySee": {
+    "message": "Holy See"
+  },
+  "Honduras": {
+    "message": "Honduras"
+  },
+  "HongKong": {
+    "message": "Hong Kong"
+  },
+  "Hungary": {
+    "message": "Hungary"
+  },
+  "Iceland": {
+    "message": "Iceland"
+  },
+  "India": {
+    "message": "India"
+  },
+  "Indonesia": {
+    "message": "Indonesia"
+  },
+  "Iran": {
+    "message": "Iran"
+  },
+  "Iraq": {
+    "message": "Iraq"
+  },
+  "IsleofMan": {
+    "message": "Isle of Man"
+  },
+  "Israel": {
+    "message": "Israel"
+  },
+  "Italy": {
+    "message": "Italy"
+  },
+  "IvoryCoast": {
+    "message": "Ivory Coast"
+  },
+  "Jamaica": {
+    "message": "Jamaica"
+  },
+  "Japan": {
+    "message": "Japan"
+  },
+  "Jersey": {
+    "message": "Jersey"
+  },
+  "Jordan": {
+    "message": "Jordan"
+  },
+  "Kazakhstan": {
+    "message": "Kazakhstan"
+  },
+  "Kenya": {
+    "message": "Kenya"
+  },
+  "Kiribati": {
+    "message": "Kiribati"
+  },
+  "Kuwait": {
+    "message": "Kuwait"
+  },
+  "Kyrgyzstan": {
+    "message": "Kyrgyzstan"
+  },
+  "Laos": {
+    "message": "Laos"
+  },
+  "Latvia": {
+    "message": "Latvia"
+  },
+  "Lebanon": {
+    "message": "Lebanon"
+  },
+  "Lesotho": {
+    "message": "Lesotho"
+  },
+  "Liberia": {
+    "message": "Liberia"
+  },
+  "Libya": {
+    "message": "Libya"
+  },
+  "Liechtenstein": {
+    "message": "Liechtenstein"
+  },
+  "Lithuania": {
+    "message": "Lithuania"
+  },
+  "Luxembourg": {
+    "message": "Luxembourg"
+  },
+  "Macau": {
+    "message": "Macau"
+  },
+  "Madagascar": {
+    "message": "Madagascar"
+  },
+  "Malawi": {
+    "message": "Malawi"
+  },
+  "Malaysia": {
+    "message": "Malaysia"
+  },
+  "Maldives": {
+    "message": "Maldives"
+  },
+  "Mali": {
+    "message": "Mali"
+  },
+  "Malta": {
+    "message": "Malta"
+  },
+  "MarshallIslands": {
+    "message": "Marshall Islands"
+  },
+  "Martinique": {
+    "message": "Martinique"
+  },
+  "Mauritania": {
+    "message": "Mauritania"
+  },
+  "Mauritius": {
+    "message": "Mauritius"
+  },
+  "Mayotte": {
+    "message": "Mayotte"
+  },
+  "Mexico": {
+    "message": "Mexico"
+  },
+  "Moldova": {
+    "message": "Moldova"
+  },
+  "Monaco": {
+    "message": "Monaco"
+  },
+  "Mongolia": {
+    "message": "Mongolia"
+  },
+  "Montenegro": {
+    "message": "Montenegro"
+  },
+  "Montserrat": {
+    "message": "Montserrat"
+  },
+  "Morocco": {
+    "message": "Morocco"
+  },
+  "Mozambique": {
+    "message": "Mozambique"
+  },
+  "Myanmar": {
+    "message": "Myanmar"
+  },
+  "Namibia": {
+    "message": "Namibia"
+  },
+  "Nauru": {
+    "message": "Nauru"
+  },
+  "Nepal": {
+    "message": "Nepal"
+  },
+  "Netherlands": {
+    "message": "Netherlands"
+  },
+  "NewCaledonia": {
+    "message": "New Caledonia"
+  },
+  "NewZealand": {
+    "message": "New Zealand"
+  },
+  "Nicaragua": {
+    "message": "Nicaragua"
+  },
+  "Niger": {
+    "message": "Niger"
+  },
+  "Nigeria": {
+    "message": "Nigeria"
+  },
+  "Niue": {
+    "message": "Niue"
+  },
+  "NorfolkIsland": {
+    "message": "Norfolk Island"
+  },
+  "NorthKorea": {
+    "message": "North Korea"
+  },
+  "NorthMacedonia": {
+    "message": "North Macedonia"
+  },
+  "NorthernMarianaIslands": {
+    "message": "Northern Mariana Islands"
+  },
+  "Norway": {
+    "message": "Norway"
+  },
+  "Oman": {
+    "message": "Oman"
+  },
+  "Pakistan": {
+    "message": "Pakistan"
+  },
+  "Palau": {
+    "message": "Palau"
+  },
+  "Panama": {
+    "message": "Panama"
+  },
+  "PapuaNewGuinea": {
+    "message": "Papua New Guinea"
+  },
+  "Paraguay": {
+    "message": "Paraguay"
+  },
+  "Peru": {
+    "message": "Peru"
+  },
+  "Philippines": {
+    "message": "Philippines"
+  },
+  "PitcairnIslands": {
+    "message": "Pitcairn Islands"
+  },
+  "Poland": {
+    "message": "Poland"
+  },
+  "Portugal": {
+    "message": "Portugal"
+  },
+  "PuertoRico": {
+    "message": "Puerto Rico"
+  },
+  "Qatar": {
+    "message": "Qatar"
+  },
+  "RepublicofIreland": {
+    "message": "Republic of Ireland"
+  },
+  "RepublicoftheCongo": {
+    "message": "Republic of the Congo"
+  },
+  "Romania": {
+    "message": "Romania"
+  },
+  "Russia": {
+    "message": "Russia"
+  },
+  "Rwanda": {
+    "message": "Rwanda"
+  },
+  "SaintHelena": {
+    "message": "Saint Helena"
+  },
+  "SaintKittsandNevis": {
+    "message": "Saint Kitts and Nevis"
+  },
+  "SaintLucia": {
+    "message": "Saint Lucia"
+  },
+  "SaintPierreandMiquelon": {
+    "message": "Saint Pierre and Miquelon"
+  },
+  "SaintVincentandtheGrenadines": {
+    "message": "Saint Vincent and the Grenadines"
+  },
+  "Samoa": {
+    "message": "Samoa"
+  },
+  "SanMarino": {
+    "message": "San Marino"
+  },
+  "SaudiArabia": {
+    "message": "Saudi Arabia"
+  },
+  "Senegal": {
+    "message": "Senegal"
+  },
+  "Serbia": {
+    "message": "Serbia"
+  },
+  "Seychelles": {
+    "message": "Seychelles"
+  },
+  "SierraLeone": {
+    "message": "Sierra Leone"
+  },
+  "Singapore": {
+    "message": "Singapore"
+  },
+  "SintMaarten": {
+    "message": "Sint Maarten"
+  },
+  "Slovakia": {
+    "message": "Slovakia"
+  },
+  "Slovenia": {
+    "message": "Slovenia"
+  },
+  "SolomonIslands": {
+    "message": "Solomon Islands"
+  },
+  "Somalia": {
+    "message": "Somalia"
+  },
+  "SouthAfrica": {
+    "message": "South Africa"
+  },
+  "SouthGeorgiaandtheSouthSandwichIslands": {
+    "message": "South Georgia and the South Sandwich Islands"
+  },
+  "SouthKorea": {
+    "message": "South Korea"
+  },
+  "SouthSudan": {
+    "message": "South Sudan"
+  },
+  "Spain": {
+    "message": "Spain"
+  },
+  "SriLanka": {
+    "message": "Sri Lanka"
+  },
+  "StateofPalestine": {
+    "message": "State of Palestine"
+  },
+  "Sudan": {
+    "message": "Sudan"
+  },
+  "Suriname": {
+    "message": "Suriname"
+  },
+  "Svalbard": {
+    "message": "Svalbard"
+  },
+  "Sweden": {
+    "message": "Sweden"
+  },
+  "Switzerland": {
+    "message": "Switzerland"
+  },
+  "Syria": {
+    "message": "Syria"
+  },
+  "Taiwan": {
+    "message": "Taiwan"
+  },
+  "Tajikistan": {
+    "message": "Tajikistan"
+  },
+  "Tanzania": {
+    "message": "Tanzania"
+  },
+  "Thailand": {
+    "message": "Thailand"
+  },
+  "TheBahamas": {
+    "message": "The Bahamas"
+  },
+  "TheGambia": {
+    "message": "The Gambia"
+  },
+  "Togo": {
+    "message": "Togo"
+  },
+  "Tokelau": {
+    "message": "Tokelau"
+  },
+  "Tonga": {
+    "message": "Tonga"
+  },
+  "TrinidadandTobago": {
+    "message": "Trinidad and Tobago"
+  },
+  "Tunisia": {
+    "message": "Tunisia"
+  },
+  "Turkey": {
+    "message": "Turkey"
+  },
+  "Turkmenistan": {
+    "message": "Turkmenistan"
+  },
+  "TurksandCaicosIslands": {
+    "message": "Turks and Caicos Islands"
+  },
+  "Tuvalu": {
+    "message": "Tuvalu"
+  },
+  "Uganda": {
+    "message": "Uganda"
+  },
+  "Ukraine": {
+    "message": "Ukraine"
+  },
+  "UnitedArabEmirates": {
+    "message": "United Arab Emirates"
+  },
+  "UnitedKingdom": {
+    "message": "United Kingdom"
+  },
+  "UnitedStatesVirginIslands": {
+    "message": "United States Virgin Islands"
+  },
+  "UnitedStates": {
+    "message": "United States"
+  },
+  "Uruguay": {
+    "message": "Uruguay"
+  },
+  "Uzbekistan": {
+    "message": "Uzbekistan"
+  },
+  "Vanuatu": {
+    "message": "Vanuatu"
+  },
+  "Venezuela": {
+    "message": "Venezuela"
+  },
+  "Vietnam": {
+    "message": "Vietnam"
+  },
+  "WallisandFutuna": {
+    "message": "Wallis and Futuna"
+  },
+  "WesternSahara": {
+    "message": "Western Sahara"
+  },
+  "Yemen": {
+    "message": "Yemen"
+  },
+  "Zambia": {
+    "message": "Zambia"
+  },
+  "Zimbabwe": {
+    "message": "Zimbabwe"
+  },
+  "Large": {
+    "message": "Large"
+  },
+  "Medium": {
+    "message": "Medium"
+  },
+  "Default": {
+    "message": "Default"
+  },
+  "Small": {
+    "message": "Small"
+  },
+  "Disabled": {
+    "message": "Disabled"
+  },
+  "Comfortaa": {
+    "message": "Comfortaa"
+  },
+  "Lato": {
+    "message": "Lato"
+  },
+  "Marriweather": {
+    "message": "Merriweather"
+  },
+  "Oswald": {
+    "message": "Oswald"
+  },
+  "Poppins": {
+    "message": "Poppins"
+  },
+  "Raleway": {
+    "message": "Raleway"
+  },
+  "brightness": {
+    "message": "Brightness"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "English": {
+    "message": "English"
+  },
+  "Hindi": {
+    "message": "Hindi"
+  },
+  "Spanish": {
+    "message": "Spanish"
+  },
+  "Portuguese": {
+    "message": "Portuguese"
+  },
+  "Chinese": {
+    "message": "Chinese"
+  },
+  "Japanese": {
+    "message": "Japanese"
+  },
+  "Korean": {
+    "message": "Korean"
+  },
+  "German": {
+    "message": "German"
+  },
+  "French": {
+    "message": "French"
+  },
+  "Russian": {
+    "message": "Russian"
+  },
+  "Arabic": {
+    "message": "Arabic"
+  },
+  "Italian": {
+    "message": "Italian"
+  },
+  "Indonesian": {
+    "message": "Indonesian"
+  },
+  "Turkish": {
+    "message": "Turkish"
+  },
+  "Vietnamese": {
+    "message": "Vietnamese"
+  },
+  "Thai": {
+    "message": "Thai"
+  },
+  "Polish": {
+    "message": "Polish"
+  },
+  "Dutch": {
+    "message": "Dutch"
+  },
+  "Ukrainian": {
+    "message": "Ukrainian"
+  },
+  "Swedish": {
+    "message": "Swedish"
+  },
+  "Bangla": {
+    "message": "Bangla"
+  },
+  "Tamil": {
+    "message": "Tamil"
+  },
+  "Telugu": {
+    "message": "Telugu"
+  },
+  "Marathi": {
+    "message": "Marathi"
+  },
+  "Urdu": {
+    "message": "Urdu"
+  },
+  "Persian": {
+    "message": "Persian"
+  },
+  "Czech": {
+    "message": "Czech"
+  },
+  "Romanian": {
+    "message": "Romanian"
+  },
+  "Hungarian": {
+    "message": "Hungarian"
+  },
+  "Greek": {
+    "message": "Greek"
+  },
+  "Afrikaans": {
+    "message": "Afrikaans"
+  },
+  "Albanian": {
+    "message": "Albanian"
+  },
+  "Amharic": {
+    "message": "Amharic"
+  },
+  "Armenian": {
+    "message": "Armenian"
+  },
+  "Azerbaijani": {
+    "message": "Azerbaijani"
+  },
+  "Basque": {
+    "message": "Basque"
+  },
+  "Belarusian": {
+    "message": "Belarusian"
+  },
+  "Bosnian": {
+    "message": "Bosnian"
+  },
+  "Bulgarian": {
+    "message": "Bulgarian"
+  },
+  "Burmese": {
+    "message": "Burmese"
+  },
+  "Catalan": {
+    "message": "Catalan"
+  },
+  "Cebuano": {
+    "message": "Cebuano"
+  },
+  "Corsican": {
+    "message": "Corsican"
+  },
+  "Croatian": {
+    "message": "Croatian"
+  },
+  "Danish": {
+    "message": "Danish"
+  },
+  "Esperanto": {
+    "message": "Esperanto"
+  },
+  "Estonian": {
+    "message": "Estonian"
+  },
+  "Filipino": {
+    "message": "Filipino"
+  },
+  "Finnish": {
+    "message": "Finnish"
+  },
+  "Galician": {
+    "message": "Galician"
+  },
+  "Georgian": {
+    "message": "Georgian"
+  },
+  "Gujarati": {
+    "message": "Gujarati"
+  },
+  "Hausa": {
+    "message": "Hausa"
+  },
+  "Hawaiian": {
+    "message": "Hawaiian"
+  },
+  "Hebrew": {
+    "message": "Hebrew"
+  },
+  "Hmong": {
+    "message": "Hmong"
+  },
+  "Icelandic": {
+    "message": "Icelandic"
+  },
+  "Igbo": {
+    "message": "Igbo"
+  },
+  "Irish": {
+    "message": "Irish"
+  },
+  "Javanese": {
+    "message": "Javanese"
+  },
+  "Kannada": {
+    "message": "Kannada"
+  },
+  "Kazakh": {
+    "message": "Kazakh"
+  },
+  "Khmer": {
+    "message": "Khmer"
+  },
+  "Kinyarwanda": {
+    "message": "Kinyarwanda"
+  },
+  "Kurdish": {
+    "message": "Kurdish"
+  },
+  "Kyrgyz": {
+    "message": "Kyrgyz"
+  },
+  "Lao": {
+    "message": "Lao"
+  },
+  "Latin": {
+    "message": "Latin"
+  },
+  "Latvian": {
+    "message": "Latvian"
+  },
+  "Lithuanian": {
+    "message": "Lithuanian"
+  },
+  "Luxembourgish": {
+    "message": "Luxembourgish"
+  },
+  "Macedonian": {
+    "message": "Macedonian"
+  },
+  "Malagasy": {
+    "message": "Malagasy"
+  },
+  "Malay": {
+    "message": "Malay"
+  },
+  "Malayalam": {
+    "message": "Malayalam"
+  },
+  "Maltese": {
+    "message": "Maltese"
+  },
+  "Maori": {
+    "message": "Maori"
+  },
+  "Mongolian": {
+    "message": "Mongolian"
+  },
+  "Nepali": {
+    "message": "Nepali"
+  },
+  "Norwegian": {
+    "message": "Norwegian"
+  },
+  "Nyanja": {
+    "message": "Nyanja"
+  },
+  "Odia": {
+    "message": "Odia"
+  },
+  "Pashto": {
+    "message": "Pashto"
+  },
+  "Punjabi": {
+    "message": "Punjabi"
+  },
+  "Samoan": {
+    "message": "Samoan"
+  },
+  "Serbian": {
+    "message": "Serbian"
+  },
+  "Shona": {
+    "message": "Shona"
+  },
+  "Sindhi": {
+    "message": "Sindhi"
+  },
+  "Sinhala": {
+    "message": "Sinhala"
+  },
+  "Slovak": {
+    "message": "Slovak"
+  },
+  "Slovenian": {
+    "message": "Slovenian"
+  },
+  "Somali": {
+    "message": "Somali"
+  },
+  "Sundanese": {
+    "message": "Sundanese"
+  },
+  "Swahili": {
+    "message": "Swahili"
+  },
+  "Tajik": {
+    "message": "Tajik"
+  },
+  "Tatar": {
+    "message": "Tatar"
+  },
+  "Turkmen": {
+    "message": "Turkmen"
+  },
+  "Uyghur": {
+    "message": "Uyghur"
+  },
+  "Uzbek": {
+    "message": "Uzbek"
+  },
+  "Welsh": {
+    "message": "Welsh"
+  },
+  "Xhosa": {
+    "message": "Xhosa"
+  },
+  "Yiddish": {
+    "message": "Yiddish"
+  },
+  "Yoruba": {
+    "message": "Yoruba"
+  },
+  "Zulu": {
+    "message": "Zulu"
+  },
+  "Casual": {
+    "message": "Casual"
+  },
+  "Cursive": {
+    "message": "Cursive"
+  },
+  "magenta": {
+    "message": "Magenta"
+  },
+  "defaultDubbedLanguage": {
+    "message": "Default dubbed language"
+  },
+  "Deutsch": {
+    "message": "Deutsch"
+  },
+  "Polski": {
+    "message": "Polski"
+  },
+  "Bosanski": {
+    "message": "Bosanski"
+  },
+  "Dansk": {
+    "message": "Dansk"
+  },
+  "Eesti": {
+    "message": "Eesti"
+  },
+  "Euskara": {
+    "message": "Euskara"
+  },
+  "Galego": {
+    "message": "Galego"
+  },
+  "Hrvatski": {
+    "message": "Hrvatski"
+  },
+  "IsiZulu": {
+    "message": "isiZulu"
+  },
+  "Italiano": {
+    "message": "Italiano"
+  },
+  "Kiswahili": {
+    "message": "Kiswahili"
+  },
+  "Magyar": {
+    "message": "Magyar"
+  },
+  "Nederlands": {
+    "message": "Nederlands"
+  },
+  "Norsk": {
+    "message": "Norsk"
+  },
+  "Shqip": {
+    "message": "Shqip"
+  },
+  "Srpski": {
+    "message": "Srpski"
+  },
+  "Suomi": {
+    "message": "Suomi"
+  },
+  "Svenska": {
+    "message": "Svenska"
+  },
+  "API": {
+    "message": "API"
+  },
+  "CSS": {
+    "message": "CSS"
+  },
+  "JavaScript": {
+    "message": "JavaScript"
+  },
+  "YouTube": {
+    "message": "YouTube"
+  },
+  "commentsSidebarLeft": {
+    "message": "Comments sidebar on the left"
+  },
+  "swapSidebars": {
+    "message": "Swap sidebars (wide screens)"
+  },
+  "qualityMatchPlayerSize": {
+    "message": "Match quality to player size (e.g. 4K on a 4K TV / fullscreen)"
+  },
+  "qualityHold": {
+    "message": "Hold quality (recover after connection dips)"
+  },
+  "qualityBadge": {
+    "message": "Show quality badge (e.g. 2160p60 · VP9 · HDR)"
+  },
+  "hoverPreviewQuality": {
+    "message": "Hover preview quality (Home / Subscriptions / Search)"
+  },
+  "sharpenMethod": {
+    "message": "Sharpening method"
+  },
+  "sharpenMethodLuma": {
+    "message": "Natural (brightness only, GPU-friendly)"
+  },
+  "sharpenMethodClassic": {
+    "message": "Classic (stronger, heavier)"
+  },
+  "softenNoise": {
+    "message": "Soften / reduce noise & blocks"
+  },
+  "clarity": {
+    "message": "Clarity (local contrast)"
+  },
+  "vibrance": {
+    "message": "Vibrance (boost muted colours)"
+  },
+  "colorTemperature": {
+    "message": "Colour temperature (cool ← → warm)"
+  },
+  "shadowDetail": {
+    "message": "Shadow detail"
+  },
+  "adaptiveSharpenSwitch": {
+    "message": "Adaptive sharpening (only when the video is enlarged)"
+  },
+  "strength": {
+    "message": "Strength"
+  },
+  "filtersGpuPriority": {
+    "message": "In fullscreen, turn filters off for GPU enhancement (RTX / Edge)"
+  },
+  "filterRenderer": {
+    "message": "Filter engine"
+  },
+  "filterRendererSvg": {
+    "message": "Standard (CSS/SVG filters)"
+  },
+  "filterRendererWebgl": {
+    "message": "Enhanced (WebGL: CAS sharpening, true vibrance, debanding)"
+  },
+  "deband": {
+    "message": "Deband (smooth colour steps in gradients) – Enhanced engine"
   }
 }
-

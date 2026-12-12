@@ -518,7 +518,7 @@ html[data-page-type=video][it-player-size='full_window'] .ytp-fit-cover-video .h
 html[data-page-type="video"][it-player-size="full_window"] ytd-watch-flexy[default-layout]:not([no-top-margin]):not([reduced-top-margin]) #primary {padding-top:0}
 
 /*--------------------------------------------------------------
-#  "FIT TO WINDOW"  (needs update)
+#  "FIT TO WINDOW"  (normal + theater layouts measured 2026-12 at 3440x1300 and 1920x1040)
 --------------------------------------------------------------*/
 
 html[data-page-type="video"][it-player-size="fit_to_window"] ytd-watch-flexy[default-layout]:not([no-top-margin]):not([reduced-top-margin]) #primary {padding-top:0}
@@ -528,6 +528,36 @@ html[data-page-type=video][it-player-size='fit_to_window'] {
 
 html[data-page-type=video][it-player-size='fit_to_window'] .ytp-fit-cover-video .html5-main-video {
 	object-fit: contain !important;
+}
+
+/*--------------------------------------------------------------
+# FIT TO WINDOW: FULLSCREEN (ultrawide)
+  Fill the screen by zooming (object-fit: cover, centered, aspect ratio kept,
+  top/bottom trimmed). No CSS transform, so the browser scales the frame once.
+  Combined with fitToWindowFullscreenQuality() requesting 2160p, a 4K frame
+  on 3440x1440 is scaled DOWN (3840 -> 3440), so no pixels are invented.
+--------------------------------------------------------------*/
+
+html[data-page-type=video][it-player-size='fit_to_window'] ytd-watch-flexy[fullscreen] .html5-video-container,
+html[data-page-type=video][it-player-size='fit_to_window'] .html5-video-player.ytp-fullscreen .html5-video-container {
+	position: absolute !important;
+	inset: 0 !important;
+	width: 100vw !important;
+	height: 100vh !important;
+}
+
+html[data-page-type=video][it-player-size='fit_to_window'] ytd-watch-flexy[fullscreen] .html5-main-video,
+html[data-page-type=video][it-player-size='fit_to_window'] .html5-video-player.ytp-fullscreen .html5-main-video {
+	position: absolute !important;
+	top: 0 !important;
+	left: 0 !important;
+	width: 100vw !important;
+	height: 100vh !important;
+	max-width: none !important;
+	max-height: none !important;
+	object-fit: cover !important;
+	object-position: center center !important;
+	transform: none !important;
 }
 
 /*--------------------------------------------------------------
@@ -628,16 +658,28 @@ html[data-page-type='video'][it-player-size='fit_to_window'] ytd-app:not([player
 
 
 html[data-page-type='video'][it-player-size='fit_to_window'] ytd-app:not([player-fullscreen_]) ytd-watch-flexy:not([theater]):not([fullscreen]) .html5-video-player {
-	width: auto;
-	display: table;
-	margin: auto
+	width: 100% !important;
+	height: auto !important;
+	margin: auto;
 }
 
+html[data-page-type='video'][it-player-size='fit_to_window'] ytd-app:not([player-fullscreen_]) ytd-watch-flexy:not([theater]):not([fullscreen]) .html5-video-container {
+	display: flex !important;
+	justify-content: center !important;
+}
+
+/* Largest 16:9 (video's own ratio) box that fits BOTH the column width and the window height:
+   previously height was always the full window, so in a narrow column the picture got
+   letterboxed inside a too-tall player and pushed the title off-screen. */
 html[data-page-type='video'][it-player-size='fit_to_window'] ytd-app:not([player-fullscreen_]) ytd-watch-flexy:not([theater]):not([fullscreen]) video {
+	--it-ftw-h: calc(var(--it-player-size, 100vh) - var(--it-header-size, 0px));
+	--it-ftw-ratio: calc(var(--ytd-watch-flexy-width-ratio, 16) / var(--ytd-watch-flexy-height-ratio, 9));
 	position: static !important;
-	width: 100% !important;
-	height: calc(var(--it-player-size, 100vh) - var(--it-header-size, 0)) !important;
-	max-height: none !important;
+	width: min(100%, calc(var(--it-ftw-h) * var(--it-ftw-ratio))) !important;
+	height: auto !important;
+	aspect-ratio: var(--ytd-watch-flexy-width-ratio, 16) / var(--ytd-watch-flexy-height-ratio, 9);
+	max-height: var(--it-ftw-h) !important;
+	max-width: 100% !important;
 }
 
 /*--------------------------------------------------------------

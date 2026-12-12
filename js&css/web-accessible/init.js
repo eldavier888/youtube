@@ -188,7 +188,7 @@ ImprovedTube.init = function () {
 			ImprovedTube.playlistLargePlaylistHandler();
 		}
 		try { if (ImprovedTube.lastWatchedOverlay) ImprovedTube.lastWatchedOverlay(); } catch (e) { console.error('[LWO] page-data-updated error', e); }
-		try { if (ImprovedTube.videoFilters) ImprovedTube.videoFilters(); } catch (e) {}
+		try { if (ImprovedTube.videoFilters) { ImprovedTube.videoFiltersWatch(); ImprovedTube.videoFilters(); } } catch (e) {}
 	});
 	this.pageType();
 	this.playerOnPlay();
@@ -221,6 +221,13 @@ ImprovedTube.init = function () {
 			ImprovedTube._fsqBound = true;
 		}
 		ImprovedTube.playerQualityFullScreen();
+	}
+	if (ImprovedTube.storage.thumbnail_preview_quality !== 'disabled') { // on by default (1440p)
+		ImprovedTube.previewQualityInit();
+	}
+	if (!ImprovedTube._ftwFsBound) {
+		document.addEventListener('fullscreenchange', () => ImprovedTube.fitToWindowFullscreenQuality(), { passive: true });
+		ImprovedTube._ftwFsBound = true;
 	}
 	ImprovedTube.playerAutoContinueWatching();
 };
@@ -307,6 +314,8 @@ window.addEventListener('load', function () {
 		logo: document.querySelector('tp-yt-app-drawer a#logo')
 	}
 	ImprovedTube.improvedtubeYoutubeIcon();
+	ImprovedTube.customCss();
+	ImprovedTube.customJs();
 	if (document.documentElement.dataset.pageType === 'video') { ImprovedTube.expandDescription(); }
 	if (document.documentElement.dataset.pageType === 'home' && ImprovedTube.storage.youtube_home_page === 'search') {
 		document.querySelector('body').style.setProperty('visibility', 'visible', 'important');

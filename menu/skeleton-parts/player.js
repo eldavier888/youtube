@@ -207,6 +207,106 @@ extension.skeleton.main.layers.section.player.on.click = {
 						max: 2.5,
 						step: 0.1,
 						value: 1
+					},
+					video_filter_renderer: {
+						component: 'select',
+						text: 'filterRenderer',
+						storage: 'video_filter_renderer',
+						options: [
+							{text: 'filterRendererSvg', value: 'svg'},
+							{text: 'filterRendererWebgl', value: 'webgl'}
+						]
+					},
+					video_filter_deband: {
+						component: 'slider',
+						variant: 'row',
+						text: 'deband',
+						storage: 'video_filter_deband',
+						min: 0,
+						max: 1,
+						step: 0.1,
+						value: 0
+					},
+					video_filter_sharpen_method: {
+						component: 'select',
+						text: 'sharpenMethod',
+						storage: 'video_filter_sharpen_method',
+						options: [
+							{text: 'sharpenMethodLuma', value: 'luma'},
+							{text: 'sharpenMethodClassic', value: 'classic'}
+						]
+					},
+					video_filter_soften: {
+						component: 'slider',
+						variant: 'row',
+						text: 'softenNoise',
+						storage: 'video_filter_soften',
+						min: 0,
+						max: 1,
+						step: 0.1,
+						value: 0
+					},
+					video_filter_clarity: {
+						component: 'slider',
+						variant: 'row',
+						text: 'clarity',
+						storage: 'video_filter_clarity',
+						min: 0,
+						max: 1,
+						step: 0.1,
+						value: 0
+					},
+					video_filter_vibrance: {
+						component: 'slider',
+						variant: 'row',
+						text: 'vibrance',
+						storage: 'video_filter_vibrance',
+						min: 0,
+						max: 100,
+						step: 5,
+						value: 0
+					},
+					video_filter_temperature: {
+						component: 'slider',
+						variant: 'row',
+						text: 'colorTemperature',
+						storage: 'video_filter_temperature',
+						min: -50,
+						max: 50,
+						step: 5,
+						value: 0
+					},
+					video_filter_shadows: {
+						component: 'slider',
+						variant: 'row',
+						text: 'shadowDetail',
+						storage: 'video_filter_shadows',
+						min: 0,
+						max: 30,
+						step: 2,
+						value: 0
+					},
+					video_filter_adaptive_sharpen: {
+						component: 'switch',
+						text: 'adaptiveSharpenSwitch',
+						storage: 'video_filter_adaptive_sharpen',
+						value: false
+					},
+					video_filter_adaptive_strength: {
+						component: 'slider',
+						variant: 'row',
+						text: 'strength',
+						storage: 'video_filter_adaptive_strength',
+						min: 0.5,
+						max: 2,
+						step: 0.25,
+						value: 1
+					},
+					video_filters_gpu_priority: {
+						component: 'switch',
+						text: 'filtersGpuPriority',
+						storage: 'video_filters_gpu_priority',
+						value: false
 					}
 				}
 			}
@@ -1958,6 +2058,33 @@ extension.skeleton.main.layers.section.player.on.click = {
 				}
 			}
 		},
+		thumbnail_preview_quality: {
+			component: 'select',
+			text: 'hoverPreviewQuality',
+			value: 'hd1440',
+			options: [
+				{text: 'disabled', value: 'disabled'},
+				{text: '720p', value: 'hd720'},
+				{text: '1080p', value: 'hd1080'},
+				{text: '1440p', value: 'hd1440'},
+				{text: '2160p', value: 'hd2160'}
+			]
+		},
+		player_quality_auto_size: {
+			component: 'switch',
+			text: 'qualityMatchPlayerSize',
+			value: true
+		},
+		player_quality_hold: {
+			component: 'switch',
+			text: 'qualityHold',
+			value: true
+		},
+		player_quality_badge: {
+			component: 'switch',
+			text: 'qualityBadge',
+			value: true
+		},
 		player_quality_without_focus: {
 			component: 'select',
 			text: 'qualityWithoutFocus',
@@ -2214,7 +2341,23 @@ extension.skeleton.main.layers.section.player.on.click = {
 			},
 			on: {
 				click: function () {
-					//put some code here
+					extension.hardwareCodecSupport().then(function (hw) {
+						if (!hw || !(hw.h264 || hw.vp9 || hw.av1)) return; // nothing to optimize toward
+						// allow only hardware-decoded codecs
+						satus.storage.set('block_h264', !hw.h264);
+						satus.storage.set('block_vp9', !hw.vp9);
+						satus.storage.set('block_av1', !hw.av1);
+						// keep the "Codec h.264" switch consistent: on only when h.264 is the sole allowed codec
+						satus.storage.set('player_h264', hw.h264 && !hw.vp9 && !hw.av1);
+						['player_codecs', 'optimize_codec_for_hardware_acceleration', 'player_quality', 'player_quality_without_focus', 'full_screen_quality', 'player_quality_playlist'].forEach(function (id) {
+							document.getElementById(id)?.dispatchEvent(new CustomEvent('render'));
+						});
+						document.querySelectorAll('.satus-switch').forEach(function (sw) {
+							if (sw.skeleton && sw.skeleton.storage === 'player_h264' && sw.flip) {
+								sw.flip(satus.storage.get('player_h264'));
+							}
+						});
+					});
 				}
 			},
 			list: {
@@ -2225,22 +2368,27 @@ extension.skeleton.main.layers.section.player.on.click = {
 				},
 				on: {
 					render: function () {
-						// put some code here looking up GPU  capabilities and comparing to currrent codec selection
-						var codecs = (satus.storage.get('block_h264') ? '' : 'h.264 ') + (satus.storage.get('block_vp9') ? '' : 'vp9 ') + (satus.storage.get('block_av1') ? '' : 'av1');
-
-						if (1) { // todo
-							this.style = '';
-							this.textContent = satus.locale.get('Feature_not_yet_available');
-						} else if (2) { // todo
-							this.style = '';
-							this.textContent = satus.locale.get('GPUnotindatabase');
-						} else if (codecs) {
-							this.style = 'color: green!important; font-weight: bold;';
-							this.textContent = satus.locale.get('Optimal');
-						} else {
-							this.style = 'color: red!important; font-weight: bold;';
-							this.textContent = satus.locale.get('Not_optimal');
-						}
+						var el = this;
+						el.textContent = '…';
+						extension.hardwareCodecSupport().then(function (hw) {
+							var allowed = {
+								h264: !satus.storage.get('block_h264'),
+								vp9: !satus.storage.get('block_vp9'),
+								av1: !satus.storage.get('block_av1')
+							};
+							if (!hw || !(hw.h264 || hw.vp9 || hw.av1)) {
+								el.style = '';
+								el.textContent = satus.locale.get('GPUnotindatabase');
+								return;
+							} else if (Object.keys(allowed).every(function (k) { return allowed[k] === hw[k]; })) {
+								el.style = 'color: green!important; font-weight: bold;';
+								el.textContent = satus.locale.get('Optimal');
+							} else {
+								el.style = 'color: red!important; font-weight: bold;';
+								el.textContent = satus.locale.get('Not_optimal');
+							}
+							el.title = (hw.gpu ? hw.gpu + '\n' : '') + 'Hardware decoding: ' + ['h264', 'vp9', 'av1'].filter(function (k) { return hw[k]; }).join(', ') + ' — click to apply';
+						});
 					}
 				}
 			}

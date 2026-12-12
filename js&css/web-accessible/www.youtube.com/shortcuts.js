@@ -216,7 +216,19 @@ ImprovedTube.shortcutPlaybackSpeed = function (key) {
 /*------------------------------------------------------------------------------
 4.7.2 PICTURE IN PICTURE (PIP)
 ------------------------------------------------------------------------------*/
-ImprovedTube.shortcutPictureInPicture = this.enterPip;
+// (was `this.enterPip`, which at top level is window.enterPip = undefined, so the shortcut never fired)
+ImprovedTube.shortcutPictureInPicture = function () {
+	return ImprovedTube.enterPip();
+};
+/*------------------------------------------------------------------------------
+4.7.2B TOGGLE AUTO PICTURE IN PICTURE
+------------------------------------------------------------------------------*/
+ImprovedTube.shortcutAutoPictureInPicture = function () {
+	const value = !this.storage.player_autoPip;
+	this.storage.player_autoPip = value;
+	ImprovedTube.messages.send({action: 'set', key: 'player_autoPip', value: value});
+	ImprovedTube.showStatus('Auto PiP: ' + (value ? 'on' : 'off'));
+};
 /*------------------------------------------------------------------------------
 4.7.3 TOGGLE CONTROLS
 ------------------------------------------------------------------------------*/

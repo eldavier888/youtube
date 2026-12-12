@@ -7,6 +7,72 @@
 --------------------------------------------------------------*/
 
 /*--------------------------------------------------------------
+# HARDWARE CODEC SUPPORT
+  Which codecs the GPU decodes in hardware (powerEfficient) at 1080p60.
+  Resolves to {h264, vp9, av1} booleans, or null if the API is missing.
+--------------------------------------------------------------*/
+
+extension.hardwareCodecSupport = function () {
+	if (extension._hwCodecs) return extension._hwCodecs;
+	var configs = {
+		h264: 'video/mp4; codecs="avc1.640028"',
+		vp9: 'video/webm; codecs="vp09.00.40.08"',
+		av1: 'video/mp4; codecs="av01.0.08M.08"'
+	};
+	if (!navigator.mediaCapabilities || !navigator.mediaCapabilities.decodingInfo) {
+		return extension._hwCodecs = Promise.resolve(extension.hardwareCodecSupportFromGPU());
+	}
+	return extension._hwCodecs = Promise.all(Object.keys(configs).map(function (key) {
+		return navigator.mediaCapabilities.decodingInfo({
+			type: 'media-source',
+			video: {contentType: configs[key], width: 1920, height: 1080, bitrate: 4000000, framerate: 60}
+		}).then(function (info) {
+			return [key, !!(info.supported && info.powerEfficient)];
+		}).catch(function () {
+			return [key, false];
+		});
+	})).then(function (results) {
+		var hw = {};
+		results.forEach(function (r) { hw[r[0]] = r[1]; });
+		// API answered but reported nothing hardware-accelerated: cross-check the GPU table
+		if (!(hw.h264 || hw.vp9 || hw.av1)) return extension.hardwareCodecSupportFromGPU() || hw;
+		return hw;
+	}).catch(function () {
+		return extension.hardwareCodecSupportFromGPU();
+	});
+};
+
+/* Fallback: identify the GPU via WebGL and look up hardware decode support.
+   Returns {h264, vp9, av1, gpu} or null when the GPU is unknown. */
+extension.hardwareCodecSupportFromGPU = function () {
+	var gpu = '';
+	try {
+		var gl = document.createElement('canvas').getContext('webgl');
+		var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+		gpu = (gl && (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))) || '';
+	} catch (e) {}
+	var g = gpu.toLowerCase();
+	if (!g) return null;
+	var num = function (re) { var m = g.match(re); return m ? parseInt(m[1], 10) : 0; };
+	var hw = null;
+	if (/nvidia|geforce|rtx|gtx|quadro/.test(g)) {
+		var rtx = num(/rtx\s*a?(\d{4})/), gtx = num(/gtx\s*(\d{3,4})/);
+		hw = {h264: true, vp9: rtx > 0 || gtx >= 1050, av1: rtx >= 3000 || /rtx\s*a\d{4}|ada|blackwell/.test(g)};
+	} else if (/amd|radeon/.test(g)) {
+		var rx = num(/rx\s*(\d{4})/);
+		hw = {h264: true, vp9: rx >= 5000 || /vega|780m|760m|680m|660m/.test(g), av1: (rx >= 6000 && !/rx\s*65\d\d/.test(g)) || /780m|760m|680m|660m|890m|880m/.test(g)};
+	} else if (/intel/.test(g)) {
+		hw = {h264: true, vp9: !/hd graphics [234]\d{3}/.test(g), av1: /arc|iris xe|xe graphics|uhd graphics 7\d\d|graphics \(?(1[1-9]|2\d)/.test(g)};
+	} else if (/apple/.test(g)) {
+		hw = {h264: true, vp9: true, av1: /m[3-9]/.test(g)};
+	} else if (/adreno|mali|qualcomm/.test(g)) {
+		hw = {h264: true, vp9: true, av1: /adreno.*(7[3-9]\d|8\d\d)/.test(g)};
+	}
+	if (hw) hw.gpu = gpu;
+	return hw;
+};
+
+/*--------------------------------------------------------------
 # ATTRIBUTES
 --------------------------------------------------------------*/
 

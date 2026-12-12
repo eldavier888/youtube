@@ -982,6 +982,14 @@ extension.skeleton.main.layers.section.appearance.on.click.comments = {
 				text: 'Sidebar_simple_alternative',
 				id: 'comments-sidebar-simple'
 			},
+			comments_sidebar_left: {
+				component: "switch",
+				text: 'commentsSidebarLeft'
+			},
+			swap_sidebars: {
+				component: "switch",
+				text: 'swapSidebars'
+			},
 			columns: {
 				component: "switch",
 				text: "columns",

@@ -488,8 +488,7 @@ ADS
 ImprovedTube.playerAds = function (parent) {
 
 	let button = parent.querySelector('.ytp-ad-skip-button-modern.ytp-button,[class*="ytp-ad-skip-button"].ytp-button') || parent;
-	// TODO: Replace this with centralized video element pointer
-	let video = document.querySelector('.video-stream.html5-main-video') || false;
+	let video = ImprovedTube.elements.video || document.querySelector('.video-stream.html5-main-video') || false;
 	function skipAd () {
 		if (video && Number.isFinite(video.duration)) video.currentTime = video.duration;
 		if (button) button.click();
@@ -571,6 +570,12 @@ ImprovedTube.playerAutofullscreen = function () {
 QUALITY
 ------------------------------------------------------------------------------*/
 ImprovedTube.playerQuality = function (quality = this.storage.player_quality) {
+  // "Match quality to player size": a call without an explicit quality uses the size-based one
+  if (arguments.length === 0 && this.storage.player_quality_auto_size !== false && typeof this.qualityForPlayerSize === 'function') {
+    var sized = this.qualityForPlayerSize();
+    if (sized) quality = sized;
+  }
+  this.qualityTarget = quality;
   var playlistQ = this.storage.player_quality_playlist;
   var isPlaylist = !!(
     new URLSearchParams(location.search).has('list') ||
@@ -701,6 +706,184 @@ ImprovedTube.playerQualityFullScreen = function () {
 	setTimeout(applyQuality, 3000);
    }
 
+
+/*------------------------------------------------------------------------------
+FIT TO WINDOW + FULLSCREEN: PREFER 4K
+Zooming/filling an ultrawide (e.g. 3440x1440) crops the 16:9 frame, so the
+visible part is enlarged ~1.34x. Requesting 2160p keeps it sharp (picks the
+closest available level if 4K isn't offered).
+------------------------------------------------------------------------------*/
+ImprovedTube.fitToWindowFullscreenQuality = function () {
+	if (this.storage.player_quality_auto_size !== false) return; // size-based quality covers this
+	var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+	// Fit to Window, or any ultrawide screen (wider than ~19:10) where YouTube's zoom crops the frame
+	var isFTW = document.documentElement.getAttribute('it-player-size') === 'fit_to_window' || (screen.width / screen.height) > 1.9;
+	var player = this.elements && this.elements.player;
+	if (!player || !player.getAvailableQualityLevels) return;
+	if (isFs && isFTW) {
+		if (!this._ftwQualityBefore) this._ftwQualityBefore = player.getPlaybackQuality && player.getPlaybackQuality();
+		var apply = function () { ImprovedTube.playerQuality('hd2160'); };
+		apply();
+		setTimeout(apply, 800);
+		setTimeout(apply, 2000);
+	} else if (this._ftwQualityBefore) {
+		var previous = this._ftwQualityBefore;
+		this._ftwQualityBefore = undefined;
+		if (this.storage.full_screen_quality && isFs) return; // fullscreen-quality setting handles it
+		this.playerQuality(this.storage.player_quality && this.storage.player_quality !== 'disabled' ? this.storage.player_quality : previous);
+	}
+};
+
+/*------------------------------------------------------------------------------
+QUALITY MATCHED TO PLAYER SIZE  (player_quality_auto_size)
+Picks the smallest quality that covers the player's size in REAL device pixels
+(CSS size x devicePixelRatio, so a 4K TV at 200% scaling counts as 3840x2160).
+Uses the larger of the box height and width*9/16, so a zoomed/cropped ultrawide
+fullscreen still asks for enough detail. Re-evaluated on resize/fullscreen.
+------------------------------------------------------------------------------*/
+ImprovedTube.qualityForPlayerSize = function () {
+	var video = this.elements.video || document.querySelector('video.html5-main-video'),
+		box = (video && video.getBoundingClientRect().height) ? video : this.elements.player;
+	if (!box) return null;
+	var rect = box.getBoundingClientRect(),
+		dpr = window.devicePixelRatio || 1,
+		needed = Math.max(rect.height, rect.width * 9 / 16) * dpr;
+	if (!needed) return null;
+	var labels = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160', 'hd2880', 'highres'],
+		heights = [144, 240, 360, 480, 720, 1080, 1440, 2160, 2880, 4320];
+	for (var i = 0; i < heights.length; i++) {
+		// 10% tolerance: a 1150px-tall player is served fine by 1080p
+		if (heights[i] >= needed * 0.9) return labels[i];
+	}
+	return 'highres';
+};
+
+ImprovedTube.qualityAutoSizeUpdate = function () {
+	if (this.storage.player_quality_auto_size === false || document.documentElement.dataset.pageType !== 'video') return;
+	if (this.qualityBeforeBlur) return; // "quality without focus" is in control
+	var fsq = this.storage.full_screen_quality;
+	if (document.fullscreenElement && fsq && fsq !== 'disabled' && fsq !== 'auto') return; // explicit fullscreen quality wins
+	var player = this.elements.player;
+	if (player) delete player.dataset.defaultQuality;
+	this.playerQuality();
+};
+
+ImprovedTube.qualityAutoSizeInit = function () {
+	if (this._qualityAutoSizeBound) return;
+	this._qualityAutoSizeBound = true;
+	var timer;
+	var schedule = function (delay) {
+		clearTimeout(timer);
+		timer = setTimeout(function () { ImprovedTube.qualityAutoSizeUpdate(); }, delay);
+	};
+	window.addEventListener('resize', function () { schedule(700); }, {passive: true});
+	document.addEventListener('fullscreenchange', function () { schedule(400); }, {passive: true});
+	document.addEventListener('yt-navigate-finish', function () { schedule(1500); });
+};
+
+/*------------------------------------------------------------------------------
+HOLD QUALITY  (player_quality_hold)
+YouTube drops quality on a bandwidth dip and often never climbs back.
+Every 10s while playing, if the current quality is below the target and the
+target is available, request it again.
+------------------------------------------------------------------------------*/
+ImprovedTube.qualityHoldInit = function () {
+	if (this._qualityHoldTimer) return;
+	var order = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160', 'hd2880', 'highres'];
+	this._qualityHoldTimer = setInterval(function () {
+		var it = ImprovedTube, player = it.elements.player, video = it.elements.video;
+		if (it.storage.player_quality_hold === false || !player || !player.getPlaybackQuality || !video || video.paused) return;
+		if (it.qualityBeforeBlur || document.hidden) return; // other quality features in control
+		var target = it.qualityTarget;
+		if (!target || order.indexOf(target) === -1) return;
+		var available = player.getAvailableQualityLevels ? player.getAvailableQualityLevels() : [];
+		// highest available level not above the target
+		var want = order.slice(0, order.indexOf(target) + 1).reverse().find(function (q) { return available.includes(q); });
+		var current = player.getPlaybackQuality();
+		if (want && order.indexOf(current) < order.indexOf(want)) {
+			try { player.setPlaybackQualityRange(want, want); player.setPlaybackQuality(want); } catch (e) {}
+		}
+	}, 10000);
+};
+
+/*------------------------------------------------------------------------------
+QUALITY BADGE  (player_quality_badge)
+Briefly shows e.g. "2160p60 · VP9 · HDR" on the player when quality changes.
+------------------------------------------------------------------------------*/
+ImprovedTube.qualityBadgeShow = function () {
+	var p = this.elements.player, text = [];
+	if (this.storage.player_quality_badge === false || !p) return;
+	try {
+		var label = p.getPlaybackQualityLabel ? p.getPlaybackQualityLabel() : '';
+		if (label) text.push(label.split(' ')[0]);
+		var stats = p.getStatsForNerds ? p.getStatsForNerds() : null,
+			codecs = (stats && stats.codecs) || '',
+			color = (stats && stats.color) || '';
+		var codec = /av01/.test(codecs) ? 'AV1' : /vp0?9/.test(codecs) ? 'VP9' : /avc1/.test(codecs) ? 'H.264' : '';
+		if (codec) text.push(codec);
+		if (/HDR/i.test(label) || /vp09\.02/.test(codecs) || /smpte2084|arib-std-b67|bt2020/i.test(color)) text.push('HDR');
+	} catch (e) {}
+	if (!text.length) return;
+	var badge = document.getElementById('it-quality-badge');
+	if (!badge) {
+		badge = document.createElement('div');
+		badge.id = 'it-quality-badge';
+		badge.style.cssText = 'position:absolute;top:12px;right:12px;z-index:60;padding:4px 10px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font:600 13px/1.4 Roboto,Arial,sans-serif;pointer-events:none;transition:opacity .4s;';
+	}
+	badge.textContent = text.join(' · ');
+	badge.style.opacity = '1';
+	p.appendChild(badge);
+	clearTimeout(this._qualityBadgeTimer);
+	this._qualityBadgeTimer = setTimeout(function () { badge.style.opacity = '0'; }, 3500);
+};
+
+ImprovedTube.qualityBadgeInit = function () {
+	var player = this.elements.player;
+	if (this.storage.player_quality_badge === false || !player) return;
+	if (!player.dataset.itQualityBadge) {
+		player.dataset.itQualityBadge = '1';
+		player.addEventListener('onPlaybackQualityChange', function () { setTimeout(function () { ImprovedTube.qualityBadgeShow(); }, 600); });
+	}
+	setTimeout(function () { ImprovedTube.qualityBadgeShow(); }, 2500);
+};
+
+/*------------------------------------------------------------------------------
+HOVER PREVIEW QUALITY  (thumbnail_preview_quality)
+The inline preview player (#inline-preview-player) used when hovering thumbnails
+on Home / Subscriptions / Search defaults to ~480p. Raise it to the chosen level
+(or the highest available below it) each time a new preview starts.
+------------------------------------------------------------------------------*/
+ImprovedTube.previewQualityApply = function (player) {
+	var want = this.storage.thumbnail_preview_quality || 'hd1440'; // default 1440p
+	if (!want || want === 'disabled' || !player || !player.getAvailableQualityLevels) return;
+	var order = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160', 'hd2880', 'highres'],
+		levels = player.getAvailableQualityLevels() || [];
+	if (!levels.length) return;
+	var pick = order.slice(0, order.indexOf(want) + 1).reverse().find(function (q) { return levels.includes(q); });
+	if (pick && player.getPlaybackQuality() !== pick) {
+		try { player.setPlaybackQualityRange(pick, pick); if (player.setPlaybackQuality) player.setPlaybackQuality(pick); } catch (e) {}
+	}
+};
+
+ImprovedTube.previewQualityInit = function () {
+	if (this._previewQualityBound) return;
+	this._previewQualityBound = true;
+	var hook = function (player) {
+		if (!player || player.dataset.itPreviewQuality) return;
+		player.dataset.itPreviewQuality = '1';
+		var apply = function () { ImprovedTube.previewQualityApply(player); };
+		// quality levels are only known once the preview's video data is loaded
+		player.addEventListener('onStateChange', function (state) { if (state === 1 || state === 3) apply(); });
+		var video = player.querySelector('video');
+		if (video) video.addEventListener('loadedmetadata', function () { setTimeout(apply, 50); });
+		apply();
+	};
+	var find = function () { hook(document.getElementById('inline-preview-player')); };
+	find();
+	new MutationObserver(function () {
+		if (!document.getElementById('inline-preview-player')?.dataset.itPreviewQuality) find();
+	}).observe(document.documentElement, {childList: true, subtree: true});
+};
 
 /*------------------------------------------------------------------------------
 BATTERY FEATURES;   PLAYER QUALITY BASED ON POWER STATUS
@@ -1561,8 +1744,8 @@ ImprovedTube.playerCinemaModeButton = function () {
 			path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 
 		svg.setAttributeNS(null, 'viewBox', '0 0 24 24');
-		// TODO: change path such that cinema mode has its own unique icon
-		path.setAttributeNS(null, 'd', 'm 2.1852 2.2 h 3.7188 h 5.2974 h 5.184 h 3.5478 c 0.6012 0 1.1484 0.2737 1.5444 0.7113 c 0.396 0.4396 0.6408 1.047 0.6408 1.7143 v 1.4246 v 11.4386 v 1.4166 c 0 0.6673 -0.2466 1.2747 -0.6408 1.7143 c -0.396 0.4396 -0.9432 0.7113 -1.5444 0.7113 h -3.456 c -0.0288 0.006 -0.0594 0.008 -0.0918 0.008 c -0.0306 0 -0.0612 -0.002 -0.0918 -0.008 h -5.0004 c -0.0288 0.006 -0.0594 0.008 -0.0918 0.008 c -0.0306 0 -0.0612 -0.002 -0.0918 -0.008 h -5.1138 c -0.0288 0.006 -0.0594 0.008 -0.0918 0.008 c -0.0306 0 -0.0612 -0.002 -0.0918 -0.008 h -3.627 c -0.6012 0 -1.1484 -0.2737 -1.5444 -0.7113 s -0.6408 -1.047 -0.6408 -1.7143 v -1.4166 v -11.4386 v -1.4246 c 0 -0.6673 0.2466 -1.2747 0.6408 -1.7143 c 0.396 -0.4376 0.9432 -0.7113 1.5444 -0.7113 l 0 0 z m 7.749 6.2418 l 3.6954 2.8611 c 0.0576 0.04 0.1098 0.0959 0.1512 0.1618 c 0.1656 0.2657 0.1044 0.6274 -0.1332 0.8112 l -3.681 2.8252 c -0.09 0.0819 -0.207 0.1319 -0.333 0.1319 c -0.2916 0 -0.5274 -0.2617 -0.5274 -0.5854 v -5.7283 h 0.0018 c 0 -0.1159 0.0306 -0.2318 0.0936 -0.3337 c 0.1674 -0.2637 0.495 -0.3277 0.7326 -0.1439 l 0 0 z m 6.9768 9.6324 v 2.0879 h 3.0204 c 0.3114 0 0.594 -0.1419 0.7992 -0.3696 c 0.2052 -0.2278 0.333 -0.5415 0.333 -0.8871 v -0.8312 h -4.1526 l 0 0 z m -1.053 2.0879 v -2.0879 h -4.1292 v 2.0879 h 4.1292 l 0 0 z m -5.1822 0 v -2.0879 h -4.2444 v 2.0879 h 4.2444 l 0 0 z m -5.2992 0 v -2.0879 h -4.3236 v 0.8312 c 0 0.3457 0.1278 0.6593 0.333 0.8871 c 0.2052 0.2278 0.4878 0.3696 0.7992 0.3696 h 3.1914 l 0 0 z m -4.3236 -3.2567 h 4.851 h 5.2974 h 5.184 h 4.68 v -10.2697 h -4.68 h -5.184 h -5.2974 h -4.851 v 10.2697 l 0 0 z m 14.805 -11.4386 v -2.0979 h -4.1292 v 2.0959 h 4.1292 l 0 0.002 z m 1.053 -2.0979 v 2.0959 h 4.1526 v -0.8392 c 0 -0.3457 -0.1278 -0.6593 -0.333 -0.8871 c -0.2052 -0.2278 -0.4878 -0.3696 -0.7992 -0.3696 h -3.0204 l 0 0 z m -6.2352 2.0979 v -2.0979 h -4.2444 v 2.0959 h 4.2444 l 0 0.002 z m -5.2992 0 v -2.0979 h -3.1914 c -0.3114 0 -0.594 0.1419 -0.7992 0.3696 c -0.2052 0.2278 -0.333 0.5415 -0.333 0.8871 v 0.8392 h 4.3236 l 0 0.002 z');
+		// Cinema icon: stage curtains around a screen (unique; previously reused another button's film-strip icon)
+		path.setAttributeNS(null, 'd', 'M2 3h20v2H2z M2 5h5c0 4.5-1 9-3 14H2z M22 5h-5c0 4.5 1 9 3 14h2z M9.5 8h5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5v-5a.5.5 0 0 1 .5-.5z M2 20h20v1.5H2z');
 
 		svg.appendChild(path);
 
@@ -5496,4 +5679,9 @@ ImprovedTube.watchedSegments = {
 			layers[i].remove();
 		}
 	}
+};
+
+// called by core.js when the setting changes, so it applies without reloading YouTube
+ImprovedTube.thumbnailPreviewQuality = function () {
+	if (this.storage.thumbnail_preview_quality !== 'disabled') this.previewQualityInit();
 };

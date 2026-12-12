@@ -111,13 +111,7 @@ html[data-theme='black'][it-comments='collapsed'][data-page-type=video] ytd-comm
 	}
 	html[data-page-type=video][it-comments-sidebar='true'][it-columns=true][it-sidebar-left='true'] ytd-watch-flexy:not([theater]):not([fullscreen]) #secondary {flex-shrink: 2;}
 
-	/*--------------------------------------------------------------
-		#TODO: there should be 2 new option in settings:
-			1 - [it-comments-sidebar-left] so we can shift comments-sidebar to the left (should appear only when 'Comments:Sidebar' is activated).
-			2 - [swap-sidebars] so we exchange the sidebars order (that would only apply to 1952px+ wide-screens, because player resize
-			is messy AT THE MOMENT. Once resize works properly we can re-arrange this entire media-screen in its own setting option too).
-		Might also think on the edge-cases were both options are active
-	--------------------------------------------------------------*/
+	/* Sidebar order options: see "COMMENTS SIDEBAR: LEFT / SWAP" at the end of this file */
 	html[data-page-type=video][it-comments-sidebar='true'][it-columns=true][it-sidebar-left='true'] ytd-watch-flexy #secondary {order: 6;} /*TO DELETE once top is implemented*/
 
 
@@ -235,3 +229,31 @@ html[data-page-type=video][it-comments-sidebar='true'] #playlist #items {max-hei
 /* these were global without [it-comments-sidebar='true']  @D-Rekk */
 html[data-page-type=video][it-comments-sidebar='true'] ytd-watch-flexy #chat > tp-yt-paper-button#label {width:calc(100% - 40px);}
 html[data-page-type=video][it-comments-sidebar='true'] ytd-watch-flexy #right-arrow-container.ytd-merch-shelf-renderer {right: 44px !important;}
+
+/*--------------------------------------------------------------
+# COMMENTS SIDEBAR: LEFT / SWAP
+  [it-comments-sidebar-left] : put the comments column left of the player
+  [it-swap-sidebars]         : (1952px+, 3 columns) exchange comments and related
+  Both on: mirrored layout -> related | player | comments
+--------------------------------------------------------------*/
+html[data-page-type=video][it-comments-sidebar=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #secondary,
+html[data-page-type=video][it-comments-sidebar-simple=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #secondary {order: 0 !important;}
+html[data-page-type=video][it-comments-sidebar=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #primary,
+html[data-page-type=video][it-comments-sidebar-simple=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #primary {order: 1 !important;}
+html[data-page-type=video][it-comments-sidebar=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #related {order: 2 !important;}
+html[data-page-type=video][it-comments-sidebar=true][it-comments-sidebar-left=true] ytd-watch-flexy #secondary {
+	border-left: none !important;
+	border-right: 1px solid var(--yt-spec-10-percent-layer) !important;
+	padding-left: 24px !important;
+	padding-right: 0 !important;
+}
+
+@media screen and (min-width: 1952px) {
+	html[data-page-type=video][it-comments-sidebar=true][it-columns=true][it-swap-sidebars=true] ytd-watch-flexy #columns > #primary {order: 1 !important;}
+	html[data-page-type=video][it-comments-sidebar=true][it-columns=true][it-swap-sidebars=true] ytd-watch-flexy #columns > #related {order: 2 !important;}
+	html[data-page-type=video][it-comments-sidebar=true][it-columns=true][it-swap-sidebars=true] ytd-watch-flexy #columns > #secondary {order: 3 !important;}
+
+	html[data-page-type=video][it-comments-sidebar=true][it-columns=true][it-swap-sidebars=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #related {order: 0 !important;}
+	html[data-page-type=video][it-comments-sidebar=true][it-columns=true][it-swap-sidebars=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #primary {order: 1 !important;}
+	html[data-page-type=video][it-comments-sidebar=true][it-columns=true][it-swap-sidebars=true][it-comments-sidebar-left=true] ytd-watch-flexy #columns > #secondary {order: 2 !important;}
+}

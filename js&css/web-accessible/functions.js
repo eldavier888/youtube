@@ -486,6 +486,13 @@ ImprovedTube.initPlayer = function () {
 		ImprovedTube.subtitlesUserSettings();
 		ImprovedTube.subtitlesDisableLyrics();
 		ImprovedTube.playerQuality();
+		ImprovedTube.qualityAutoSizeInit();
+		ImprovedTube.qualityHoldInit();
+		ImprovedTube.qualityBadgeInit();
+		if (ImprovedTube.storage.player_quality_auto_size !== false) {
+			// player box settles after layout features (fit to window, theater) apply
+			setTimeout(function () { ImprovedTube.qualityAutoSizeUpdate(); }, 1500);
+		}
 		ImprovedTube.batteryFeatures();
 		ImprovedTube.playerVolume();
 		if (this.storage.player_always_repeat === true) { ImprovedTube.playerRepeat(); }

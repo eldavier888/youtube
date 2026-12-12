@@ -73,8 +73,12 @@ html[it-hide-ask-button='hidden'] tp-yt-paper-listbox tp-yt-paper-item:has(svg p
 html[it-hide-ask-button='icons_only'] #menu button:has(svg path[d^="M480-80q0-83-31.5"]) div:nth-child(2),
 html[it-hide-ask-button='icons_only'] #menu button:has(svg path[d^="M480-80q0-83-31.5"]) .yt-spec-button-shape-next__button-text-content,
 html[it-hide-ask-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M480-80q0-83-31.5"])  yt-formatted-string,
-	/*------# HIDE DOWNLOAD BUTTON------*/ /*TODO: UPDATE FOR NEW UI*/
+	/*------# HIDE DOWNLOAD BUTTON------*/
 html[it-hide-download-button='hidden']	ytd-download-button-renderer,
+html[it-hide-download-button='hidden'] #menu yt-button-view-model:has(svg path[d^="M17 18v1H6v-1h11"]),
+html[it-hide-download-button='hidden'] #flexible-item-buttons yt-button-view-model:has(svg path[d^="M17 18v1H6v-1h11"]),
+html[it-hide-download-button='hidden'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M17 18v1H6v-1h11"]),
+html[it-hide-download-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M17 18v1H6v-1h11"]) yt-formatted-string,
 html[it-hide-download-button='icons_only'] ytd-download-button-renderer #text,
 html[it-hide-download-button='hidden'] #menu button:has(svg path[d^="M17 18v1H6v-1h11"]),
 html[it-hide-download-button='hidden'] #flexible-item-buttons button:has(svg path[d^="M17 18v1H6v-1h11"]),
@@ -168,7 +172,7 @@ html[it-popup-ad='true'] yt-mealbar-promo-renderer
 	/*------# ICON ONLY MODE MARGIN FIX, BUTTONS ------*/
 html[it-hide-share-button='icons_only'] #menu button:has(svg path[d^="M10 3.158V7.51c"]) .yt-spec-button-shape-next__icon,
 html[it-hide-ask-button='icons_only'] #menu button:has(svg path[d^="M480-80q0-83-31.5"]) .yt-spec-button-shape-next__icon,
-/*------# TODO: ADD DOWNLOAD BUTTON------*/
+html[it-hide-download-button='icons_only'] #menu button:has(svg path[d^="M17 18v1H6v-1h11"]) .yt-spec-button-shape-next__icon,
 html[it-hide-thanks-button='icons_only'] #menu button:has(svg path[d^="M16.25 2A6.7 6.7"]) .yt-spec-button-shape-next__icon,
 html[it-hide-clip-button='icons_only'] #menu button:has(svg path[d^="M6 2.002a4 4 0 102.03"]) .yt-spec-button-shape-next__icon,
 html[it-hide-save-button='icons_only'] #menu button:has(svg path[d^="M19 2H5a2 2 0 00-2"]) .yt-spec-button-shape-next__icon,
@@ -179,7 +183,7 @@ html[it-hide-report-button='icons_only'] #menu button:has(svg path[d^="m4 2.999-
   	/*------# ICON ONLY MODE MARGIN FIX, DROPDOWN ITEMS ------*/
 html[it-hide-share-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M10 3.158V7.51c"]) yt-icon,
 html[it-hide-ask-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M480-80q0-83-31.5"]) yt-icon,
-/*------# TODO: ADD DOWNLOAD BUTTON------*/
+html[it-hide-download-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M17 18v1H6v-1h11"]) yt-icon,
 html[it-hide-thanks-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M16.25 2A6.7 6.7"]) yt-icon,
 html[it-hide-clip-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M6 2.002a4 4 0 102.03"]) yt-icon,
 html[it-hide-save-button='icons_only'] tp-yt-paper-listbox tp-yt-paper-item:has(svg path[d^="M19 2H5a2 2 0 00-2"]) yt-icon,

@@ -254,6 +254,17 @@ document.addEventListener('it-message-from-extension', function () {
 				case 'videoFilterHue':
 				case 'videoFilterSharpness':
 				case 'videoFilterGamma':
+				case 'videoFilterSoften':
+				case 'videoFilterClarity':
+				case 'videoFilterTemperature':
+				case 'videoFilterShadows':
+				case 'videoFilterVibrance':
+				case 'videoFilterSharpenMethod':
+				case 'videoFilterAdaptiveSharpen':
+				case 'videoFilterAdaptiveStrength':
+				case 'videoFiltersGpuPriority':
+				case 'videoFilterRenderer':
+				case 'videoFilterDeband':
 					if (typeof ImprovedTube.videoFilters === 'function') {
 						ImprovedTube.videoFilters();
 					}

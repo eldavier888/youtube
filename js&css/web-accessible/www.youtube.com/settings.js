@@ -180,3 +180,50 @@ ImprovedTube.youtubeLanguage = function () {
 		}
 	}
 };
+
+/*------------------------------------------------------------------------------
+4.10.X CUSTOM CSS / CUSTOM JAVASCRIPT  (Settings > CSS / JavaScript)
+  These were stored by the menu but never applied to YouTube.
+  Both re-run automatically on change (core.js calls ImprovedTube[camelizedKey]).
+------------------------------------------------------------------------------*/
+ImprovedTube.customCss = function () {
+	var css = this.storage.custom_css,
+		style = document.getElementById('it-custom-css');
+	if (typeof css !== 'string' || !css.trim() || css === 'undefined') {
+		if (style) style.remove();
+		return;
+	}
+	if (!style) {
+		style = document.createElement('style');
+		style.id = 'it-custom-css';
+	}
+	style.textContent = css;
+	// append last so user rules win over the extension's own styles
+	(document.head || document.documentElement).appendChild(style);
+};
+
+ImprovedTube.customJs = function () {
+	var code = this.storage.custom_js;
+	if (typeof code !== 'string' || !code.trim() || code === 'undefined') return;
+	if (this._customJsRan === code) return; // run once per page per version of the code
+	this._customJsRan = code;
+	try {
+		var script = document.createElement('script'),
+			nonced = document.querySelector('script[nonce]'),
+			text = code;
+		// YouTube enforces CSP nonces and Trusted Types for scripts
+		if (nonced && nonced.nonce) script.nonce = nonced.nonce;
+		if (window.trustedTypes && window.trustedTypes.createPolicy) {
+			if (!ImprovedTube._customJsPolicy) {
+				ImprovedTube._customJsPolicy = window.trustedTypes.createPolicy('improvedtube-custom-js', {createScript: function (s) { return s; }});
+			}
+			text = ImprovedTube._customJsPolicy.createScript(code);
+		}
+		script.id = 'it-custom-js';
+		script.textContent = text;
+		(document.head || document.documentElement).appendChild(script);
+		script.remove();
+	} catch (error) {
+		console.warn('[ImprovedTube] Custom JavaScript could not run (blocked by YouTube security policy or a script error):', error);
+	}
+};
