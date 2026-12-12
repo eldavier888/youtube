@@ -692,6 +692,14 @@ ImprovedTube.playerQualityFullScreen = function () {
 
     var player = ImprovedTube.elements && ImprovedTube.elements.player;
     if (!player) return;
+    // "Match quality to player size" decides whenever no explicit fullscreen quality applies
+    // (otherwise this would overwrite the size-based choice with the stored quality in a window)
+    if (ImprovedTube.storage.player_quality_auto_size !== false
+        && typeof ImprovedTube.qualityAutoSizeUpdate === 'function'
+        && (!isFs || !fsq || fsq === 'disabled' || fsq === 'auto')) {
+        ImprovedTube.qualityAutoSizeUpdate();
+        return;
+    }
     if (typeof ImprovedTube.playerQuality === 'function') {
         ImprovedTube.playerQuality(desired);
         return;
@@ -751,11 +759,18 @@ ImprovedTube.qualityForPlayerSize = function () {
 	if (!needed) return null;
 	var labels = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160', 'hd2880', 'highres'],
 		heights = [144, 240, 360, 480, 720, 1080, 1440, 2160, 2880, 4320];
+	var pick = 'highres';
 	for (var i = 0; i < heights.length; i++) {
 		// 10% tolerance: a 1150px-tall player is served fine by 1080p
-		if (heights[i] >= needed * 0.9) return labels[i];
+		if (heights[i] >= needed * 0.9) { pick = labels[i]; break; }
 	}
-	return 'highres';
+	// one console line per change, so the choice can be checked on a real page
+	var info = Math.round(rect.width) + 'x' + Math.round(rect.height) + ' at scaling ' + dpr + ' = ' + Math.round(needed) + ' real pixels tall, picked ' + pick;
+	if (this._qualitySizeInfo !== info) {
+		this._qualitySizeInfo = info;
+		console.log('[ImprovedTube] Match quality to player size: player ' + info);
+	}
+	return pick;
 };
 
 ImprovedTube.qualityAutoSizeUpdate = function () {
@@ -808,43 +823,112 @@ ImprovedTube.qualityHoldInit = function () {
 
 /*------------------------------------------------------------------------------
 QUALITY BADGE  (player_quality_badge)
-Briefly shows e.g. "2160p60 · VP9 · HDR" on the player when quality changes.
+Briefly shows e.g. "2160p60 · VP9 · HDR" on the player when quality changes,
+when a new video starts and when an ad ends.
+Never prints an empty or broken value: with no real quality yet it stays hidden.
+Sits top-left so it does not cover YouTube's own top-right buttons (cards "i").
 ------------------------------------------------------------------------------*/
+ImprovedTube.qualityBadgeNames = {
+	tiny: '144p', small: '240p', medium: '360p', large: '480p', hd720: '720p', hd1080: '1080p',
+	hd1440: '1440p', hd2160: '2160p', hd2880: '2880p', highres: '4320p'
+};
+
+// A usable piece of text, or '' (rejects null, undefined, numbers, objects and the words "null"/"undefined"/"NaN")
+ImprovedTube.qualityBadgeClean = function (value) {
+	if (typeof value !== 'string') return '';
+	value = value.trim();
+	return /^(null|undefined|nan)$/i.test(value) ? '' : value;
+};
+
+// Text for the badge, or '' when the player has no real quality yet
+ImprovedTube.qualityBadgeText = function (player) {
+	var clean = this.qualityBadgeClean, label = '', level = '', stats = null, resolution = '', codecs = '', color = '', quality = '', text = [];
+	if (!player) return '';
+	try { label = clean(player.getPlaybackQualityLabel ? player.getPlaybackQualityLabel() : ''); } catch (e) {}
+	try { level = clean(player.getPlaybackQuality ? player.getPlaybackQuality() : ''); } catch (e) {}
+	try { stats = player.getStatsForNerds ? player.getStatsForNerds() : null; } catch (e) {}
+	if (stats && typeof stats === 'object') {
+		resolution = clean(stats.resolution);
+		codecs = clean(stats.codecs);
+		color = clean(stats.color);
+	}
+	// 1) YouTube's own label: "2160p60 HDR", "1080p Premium", "720p50" ...
+	var fromLabel = /^(\d{3,4})p(\d{2,3})?/i.exec(label);
+	if (fromLabel) {
+		quality = fromLabel[1] + 'p' + (fromLabel[2] || '');
+	} else if (Object.prototype.hasOwnProperty.call(this.qualityBadgeNames, level)) {
+		// 2) the quality level name (tiny ... hd2160 ... highres), with frame rate from the stats when above 30
+		quality = this.qualityBadgeNames[level];
+		var fps = /@(\d{2,3})/.exec(resolution);
+		if (fps && Number(fps[1]) > 30) quality += fps[1];
+	}
+	if (!quality) return ''; // no quality yet ("auto", "unknown", nothing): show nothing rather than a guess
+	text.push(quality);
+	var codec = /av01/i.test(codecs) ? 'AV1' : /vp0?9/i.test(codecs) ? 'VP9' : /avc1/i.test(codecs) ? 'H.264' : '';
+	if (codec) text.push(codec);
+	if (/HDR/i.test(label) || /vp09\.02/i.test(codecs) || /smpte2084|arib-std-b67|bt2020/i.test(color)) text.push('HDR');
+	return text.join(' · ');
+};
+
+ImprovedTube.qualityBadgeHide = function () {
+	clearTimeout(this._qualityBadgeTimer);
+	var badge = document.getElementById('it-quality-badge');
+	if (badge) {
+		badge.textContent = '';
+		badge.style.opacity = '0';
+		badge.style.display = 'none';
+	}
+};
+
+ImprovedTube.qualityBadgeIsAd = function (player) {
+	return !!player && /\bad-(showing|interrupting)\b/.test(String(player.className || ''));
+};
+
 ImprovedTube.qualityBadgeShow = function () {
-	var p = this.elements.player, text = [];
-	if (this.storage.player_quality_badge === false || !p) return;
-	try {
-		var label = p.getPlaybackQualityLabel ? p.getPlaybackQualityLabel() : '';
-		if (label) text.push(label.split(' ')[0]);
-		var stats = p.getStatsForNerds ? p.getStatsForNerds() : null,
-			codecs = (stats && stats.codecs) || '',
-			color = (stats && stats.color) || '';
-		var codec = /av01/.test(codecs) ? 'AV1' : /vp0?9/.test(codecs) ? 'VP9' : /avc1/.test(codecs) ? 'H.264' : '';
-		if (codec) text.push(codec);
-		if (/HDR/i.test(label) || /vp09\.02/.test(codecs) || /smpte2084|arib-std-b67|bt2020/i.test(color)) text.push('HDR');
-	} catch (e) {}
-	if (!text.length) return;
+	var p = this.elements.player;
+	if (this.storage.player_quality_badge === false || !p) return this.qualityBadgeHide();
+	if (this.qualityBadgeIsAd(p)) return this.qualityBadgeHide(); // the ad's quality is not the video's
+	var text = this.qualityBadgeText(p);
+	if (!text) return this.qualityBadgeHide();
 	var badge = document.getElementById('it-quality-badge');
 	if (!badge) {
 		badge = document.createElement('div');
 		badge.id = 'it-quality-badge';
-		badge.style.cssText = 'position:absolute;top:12px;right:12px;z-index:60;padding:4px 10px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font:600 13px/1.4 Roboto,Arial,sans-serif;pointer-events:none;transition:opacity .4s;';
 	}
-	badge.textContent = text.join(' · ');
+	// fullscreen / big mode / embeds show the video title top-left: sit below it there
+	var low = /\b(ytp-fullscreen|ytp-big-mode|ytp-embed)\b/.test(String(p.className || ''));
+	badge.style.cssText = 'position:absolute;top:' + (low ? 84 : 12) + 'px;left:12px;z-index:60;padding:4px 10px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font:600 13px/1.4 Roboto,Arial,sans-serif;pointer-events:none;transition:opacity .4s;';
+	badge.textContent = text;
+	badge.style.display = '';
 	badge.style.opacity = '1';
-	p.appendChild(badge);
+	if (badge.parentNode !== p) p.appendChild(badge);
 	clearTimeout(this._qualityBadgeTimer);
 	this._qualityBadgeTimer = setTimeout(function () { badge.style.opacity = '0'; }, 3500);
 };
 
 ImprovedTube.qualityBadgeInit = function () {
 	var player = this.elements.player;
-	if (this.storage.player_quality_badge === false || !player) return;
+	if (this.storage.player_quality_badge === false || !player) return this.qualityBadgeHide();
+	this.qualityBadgeHide(); // new video: drop the previous video's text until this one reports its quality
 	if (!player.dataset.itQualityBadge) {
 		player.dataset.itQualityBadge = '1';
-		player.addEventListener('onPlaybackQualityChange', function () { setTimeout(function () { ImprovedTube.qualityBadgeShow(); }, 600); });
+		player.addEventListener('onPlaybackQualityChange', function () {
+			setTimeout(function () { ImprovedTube.qualityBadgeShow(); }, 600);
+		});
+		// ad start: hide at once. ad end: show the video's own quality again.
+		if (typeof MutationObserver === 'function') {
+			var wasAd = ImprovedTube.qualityBadgeIsAd(player);
+			new MutationObserver(function () {
+				var isAd = ImprovedTube.qualityBadgeIsAd(player);
+				if (isAd === wasAd) return;
+				wasAd = isAd;
+				if (isAd) ImprovedTube.qualityBadgeHide();
+				else setTimeout(function () { ImprovedTube.qualityBadgeShow(); }, 1200);
+			}).observe(player, {attributes: true, attributeFilter: ['class']});
+		}
 	}
-	setTimeout(function () { ImprovedTube.qualityBadgeShow(); }, 2500);
+	clearTimeout(this._qualityBadgeInitTimer);
+	this._qualityBadgeInitTimer = setTimeout(function () { ImprovedTube.qualityBadgeShow(); }, 2500);
 };
 
 /*------------------------------------------------------------------------------
