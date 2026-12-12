@@ -962,11 +962,28 @@ ImprovedTube.previewQualityInit = function () {
 		if (video) video.addEventListener('loadedmetadata', function () { setTimeout(apply, 50); });
 		apply();
 	};
-	var find = function () { hook(document.getElementById('inline-preview-player')); };
-	find();
-	new MutationObserver(function () {
-		if (!document.getElementById('inline-preview-player')?.dataset.itPreviewQuality) find();
-	}).observe(document.documentElement, {childList: true, subtree: true});
+	// YouTube creates the preview player once and reuses it: watch the page only until it exists,
+	// then stop (was: a whole-page observer running on every DOM change forever)
+	var obs;
+	var find = function () {
+		var el = document.getElementById('inline-preview-player');
+		if (!el) return false;
+		hook(el);
+		if (obs) { obs.disconnect(); obs = null; }
+		return true;
+	};
+	var watch = function () {
+		if (find() || obs) return;
+		var queued = false;
+		obs = new MutationObserver(function () {
+			if (queued) return;
+			queued = true;
+			requestAnimationFrame(function () { queued = false; find(); });
+		});
+		obs.observe(document.documentElement, {childList: true, subtree: true});
+	};
+	watch();
+	document.addEventListener('yt-navigate-finish', watch); // in case YouTube rebuilt it
 };
 
 /*------------------------------------------------------------------------------

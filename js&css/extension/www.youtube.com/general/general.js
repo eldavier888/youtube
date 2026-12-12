@@ -1103,7 +1103,8 @@ extension.features.changeThumbnailsPerRow = async function () {
 	const applyGridLayout = () => {
 		//Check if we are on the subscriptions page
 		if (location.href.indexOf('feed/subscriptions') !== -1) {
-			document.querySelectorAll('[style]').forEach(el => {
+			// only elements that carry the grid variable (was: every element with a style attribute, on every DOM change)
+			document.querySelectorAll('ytd-rich-grid-renderer, ytd-rich-shelf-renderer, [style*="--ytd-rich-grid-items-per-row"]').forEach(el => {
 				if (el.style.getPropertyValue('--ytd-rich-grid-items-per-row')) {
 					el.style.setProperty('--ytd-rich-grid-items-per-row', value);
 					el.style.setProperty('--ytd-rich-grid-item-min-width', '220px');
@@ -1130,7 +1131,13 @@ extension.features.changeThumbnailsPerRow = async function () {
 	applyGridLayout();
 
 	// Reapply when YouTube replaces content
-	const observer = new MutationObserver(applyGridLayout);
+	// Reapply when YouTube replaces content - batched to at most once per animation frame
+	let gridQueued = false;
+	const observer = new MutationObserver(() => {
+		if (gridQueued) return;
+		gridQueued = true;
+		requestAnimationFrame(() => { gridQueued = false; applyGridLayout(); });
+	});
 	observer.observe(document.body, { childList: true, subtree: true });
 };
 
@@ -1221,9 +1228,12 @@ extension.features.hideWatchLater = function () {
 
 	function hideVideos() {
 		if (watchLaterIds.size === 0) return;
+		// only items not checked yet for their current link (was: every item, on every DOM change)
 		const videos = document.querySelectorAll('ytd-rich-item-renderer, yt-lockup-view-model');
 		videos.forEach(video => {
 			const link = video.querySelector('a#thumbnail, a');
+			if (!link || video.dataset.itWlChecked === link.href) return;
+			video.dataset.itWlChecked = link.href;
 			if (link && link.href && link.href.includes('v=')) {
 				const videoId = link.href.split('v=')[1].split('&')[0];
 				if (watchLaterIds.has(videoId)) {
@@ -1240,8 +1250,11 @@ extension.features.hideWatchLater = function () {
 			return;
 		}
 		fetchWatchLaterList();
+		let wlQueued = false;
 		const observer = new MutationObserver(() => {
-			if (watchLaterIds.size > 0) hideVideos();
+			if (watchLaterIds.size === 0 || wlQueued) return;
+			wlQueued = true;
+			requestAnimationFrame(() => { wlQueued = false; hideVideos(); });
 		});
 		observer.observe(document.body, { childList: true, subtree: true });
 	}
