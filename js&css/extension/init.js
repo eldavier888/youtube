@@ -157,6 +157,10 @@ chrome.runtime.onMessage.addListener(function (request, _sender, sendResponse) {
 });
 
 document.addEventListener('it-message-from-youtube', function () {
+	// After the extension is reloaded/updated, this old content script keeps running in
+	// already-open tabs but loses chrome.storage/runtime ("context invalidated").
+	// Do nothing instead of throwing; a page refresh loads the new version.
+	if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.id || !chrome.storage) { return; }
 	var provider = document.querySelector('#it-messages-from-youtube');
 
 	if (provider) {
