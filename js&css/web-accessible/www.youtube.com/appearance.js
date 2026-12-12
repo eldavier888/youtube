@@ -1305,7 +1305,7 @@ ImprovedTube.videoFilters = function () {
 		const ok = this.glVideo.start(video, {
 			brightness: b / 100, contrast: c / 100, saturation: s / 100, hue: h,
 			gamma: g, temperature: temp / 100, shadows: shadows / 100,
-			vibrance: vibrance / 100, sharpen: Math.min(sh / 5 + adaptive * 0.6, 1),
+			vibrance: vibrance / 100, sharpen: Math.min(sh / 3 + adaptive * 0.6, 1),
 			soften: soften, clarity: clarity, deband: deband
 		});
 		if (ok) {
@@ -1480,7 +1480,24 @@ Effects: CAS-style contrast-adaptive sharpening (no halos), true vibrance, deban
 (with dither), soften, clarity, and all tone/colour controls.
 ------------------------------------------------------------------------------*/
 ImprovedTube.glVideo = {
-	VERT: 'attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }',
+	VERT: 'attribute vec2 p; uniform float flip; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, flip > .5 ? .5-p.y*.5 : .5+p.y*.5); gl_Position = vec4(p,0.,1.); }',
+	/* PASS 1: resize the video frame to the on-screen size. When shrinking (4K in a
+	   smaller player) average a 4x4 grid across each screen pixel's footprint, like a
+	   good image scaler; when enlarging, plain bilinear. Effects then run in pass 2 on
+	   real screen pixels. (A single-pass version blurred or aliased: measured.) */
+	DOWN: [
+		'precision highp float;',
+		'varying vec2 uv; uniform sampler2D t; uniform vec2 srcPx; uniform vec2 ratio;',
+		'void main(){',
+		'  if ( ratio.x <= 1.01 && ratio.y <= 1.01 ) { gl_FragColor = vec4(texture2D(t, uv).rgb, 1.); return; }',
+		'  vec3 acc = vec3(0.);',
+		'  for ( int i = 0; i < 4; i++ ) { for ( int j = 0; j < 4; j++ ) {',
+		'    vec2 o = (vec2(float(i), float(j)) + .5) / 4. - .5;',
+		'    acc += texture2D(t, uv + o * .5 * ratio * srcPx).rgb;',
+		'  } }',
+		'  gl_FragColor = vec4(acc / 16., 1.);',
+		'}'
+	].join('\n'),
 	FRAG: [
 		'precision highp float;',
 		'varying vec2 uv; uniform sampler2D t; uniform vec2 px;',
@@ -1509,7 +1526,7 @@ ImprovedTube.glVideo = {
 		'    vec3 mn = min(c, min(min(n, s), min(w, e)));',
 		'    vec3 mx = max(c, max(max(n, s), max(w, e)));',
 		'    vec3 amp = sqrt(clamp(min(mn, 1. - mx) / max(mx, 1e-4), 0., 1.));',
-		'    vec3 wgt = -amp * shp * .25;',  /* scales from exactly 0 (old form had a built-in minimum of -1/8) */
+		'    vec3 wgt = -amp * shp * .2;',  /* CAS range: denominator 1+4w stays >= 0.2 */  /* scales from exactly 0 (old form had a built-in minimum of -1/8) */
 		'    c = clamp((c + wgt * (n + s + w + e)) / (1. + 4. * wgt), 0., 1.);',
 		'  }',
 		/* clarity: luminance local contrast against a wide 8-tap ring */
@@ -1552,25 +1569,40 @@ ImprovedTube.glVideo = {
 		const canvas = document.createElement('canvas');
 		canvas.id = 'it-gl-video';
 		canvas.style.cssText = 'position:absolute;pointer-events:none;z-index:1;';
-		const gl = canvas.getContext('webgl', {alpha: false, antialias: false, premultipliedAlpha: false, desynchronized: true, powerPreference: 'high-performance'});
+		const ctxOpts = {alpha: false, antialias: false, premultipliedAlpha: false, desynchronized: true, powerPreference: 'high-performance'};
+		const gl = canvas.getContext('webgl2', ctxOpts) || canvas.getContext('webgl', ctxOpts);
 		if (!gl) return false;
 		const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn('[ImprovedTube] shader', gl.getShaderInfoLog(o)); return null; } return o; };
-		const vs = sh(gl.VERTEX_SHADER, this.VERT), fs = sh(gl.FRAGMENT_SHADER, this.FRAG);
-		if (!vs || !fs) return false;
-		const prog = gl.createProgram();
-		gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-		if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
-		gl.useProgram(prog);
+		const link = fragSrc => {
+			const vs = sh(gl.VERTEX_SHADER, this.VERT), fs = sh(gl.FRAGMENT_SHADER, fragSrc);
+			if (!vs || !fs) return null;
+			const prog = gl.createProgram();
+			gl.attachShader(prog, vs); gl.attachShader(prog, fs);
+			gl.bindAttribLocation(prog, 0, 'p');
+			gl.linkProgram(prog);
+			return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
+		};
+		// pass 1: resize to screen size; pass 2: effects at screen pixels
+		const progDown = link(this.DOWN), progFx = link(this.FRAG);
+		if (!progDown || !progFx) return false;
 		const buf = gl.createBuffer();
 		gl.bindBuffer(gl.ARRAY_BUFFER, buf);
 		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-		const loc = gl.getAttribLocation(prog, 'p');
-		gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-		const tex = gl.createTexture();
-		gl.bindTexture(gl.TEXTURE_2D, tex);
-		[[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]));
-		this.u = {};
-		['t', 'px', 'bri', 'con', 'sat', 'hue', 'gam', 'temp', 'sha', 'vib', 'shp', 'sof', 'cla', 'deb'].forEach(k => { this.u[k] = gl.getUniformLocation(prog, k); });
+		gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+		const mkTex = () => {
+			const t = gl.createTexture();
+			gl.bindTexture(gl.TEXTURE_2D, t);
+			[[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]));
+			return t;
+		};
+		this.texVideo = mkTex();   // unit 0: the video frame
+		this.texScreen = mkTex();  // unit 1: frame resized to screen size (render target of pass 1)
+		this.fbo = gl.createFramebuffer();
+		this.fboSize = '';
+		this.progDown = progDown; this.progFx = progFx;
+		this.uD = {}; ['t', 'srcPx', 'ratio', 'flip'].forEach(k => { this.uD[k] = gl.getUniformLocation(progDown, k); });
+		this.u = {}; ['t', 'px', 'flip', 'bri', 'con', 'sat', 'hue', 'gam', 'temp', 'sha', 'vib', 'shp', 'sof', 'cla', 'deb'].forEach(k => { this.u[k] = gl.getUniformLocation(progFx, k); });
+		gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texVideo);
 		this.canvas = canvas; this.gl = gl; this.video = video;
 		video.parentNode.insertBefore(canvas, video.nextSibling);
 		return true;
@@ -1605,15 +1637,47 @@ ImprovedTube.glVideo = {
 	draw: function () {
 		const gl = this.gl, v = this.video, P = this.params;
 		if (!gl || !v || !P || !this.place()) return;
-		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); }
+		const W = this.canvas.width, H = this.canvas.height;
+		// upload the current video frame
+		gl.activeTexture(gl.TEXTURE0);
+		gl.bindTexture(gl.TEXTURE_2D, this.texVideo);
+		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); }
 		catch (e) { this.failed = true; this.stop(); ImprovedTube.videoFilters(); return; }
-		gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+		// (re)size the screen-size target when the player size changes
+		gl.activeTexture(gl.TEXTURE1);
+		gl.bindTexture(gl.TEXTURE_2D, this.texScreen);
+		if ( this.fboSize !== W + 'x' + H ) {
+			this.fboSize = W + 'x' + H;
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+			gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.texScreen, 0);
+		}
+		// PASS 1: video frame -> screen-size texture (quality downscale / bilinear upscale)
+		gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+		gl.viewport(0, 0, W, H);
+		gl.useProgram(this.progDown);
+		gl.uniform1i(this.uD.t, 0);
+		gl.uniform1f(this.uD.flip, 1);
+		gl.uniform2f(this.uD.srcPx, 1 / v.videoWidth, 1 / v.videoHeight);
+		gl.uniform2f(this.uD.ratio, v.videoWidth / W, v.videoHeight / H);
+		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+		// PASS 2: effects on real screen pixels -> canvas
+		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+		gl.viewport(0, 0, W, H);
+		gl.useProgram(this.progFx);
 		const u = this.u;
-		gl.uniform1i(u.t, 0);
-		gl.uniform2f(u.px, 1 / v.videoWidth, 1 / v.videoHeight);
+		gl.uniform1i(u.t, 1);
+		gl.uniform1f(u.flip, 0);
+		// neighbourhood size = one SCREEN pixel: sharpening/softening/debanding act on what you see
+		gl.uniform2f(u.px, 1 / W, 1 / H);
 		gl.uniform1f(u.bri, P.brightness); gl.uniform1f(u.con, P.contrast); gl.uniform1f(u.sat, P.saturation);
 		gl.uniform1f(u.hue, P.hue); gl.uniform1f(u.gam, P.gamma || 1); gl.uniform1f(u.temp, P.temperature);
-		gl.uniform1f(u.sha, P.shadows); gl.uniform1f(u.vib, P.vibrance); gl.uniform1f(u.shp, P.sharpen);
+		gl.uniform1f(u.sha, P.shadows); gl.uniform1f(u.vib, P.vibrance);
+		// shrinking (e.g. 4K in a smaller player) softens: add a light, measured compensation so
+		// "no extra sharpness" looks as crisp as the browser's own scaler, then the user's amount on top
+		const shrink = Math.max(v.videoWidth / W, v.videoHeight / H);
+		const comp = shrink > 1.1 ? (this.COMP ?? 0.3) : 0;
+		gl.uniform1f(u.shp, Math.min(P.sharpen + comp, 1));
 		gl.uniform1f(u.sof, P.soften); gl.uniform1f(u.cla, P.clarity); gl.uniform1f(u.deb, P.deband);
 		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 		this.frames = (this.frames || 0) + 1;
