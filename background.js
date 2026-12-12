@@ -154,6 +154,13 @@ function updateContextMenu (language) {
 		];
 		chrome.contextMenus.removeAll();
 
+		chrome.contextMenus.create({
+			id: 'it-site-video-filters',
+			title: 'Video filters on/off for this site',
+			contexts: ['page', 'video', 'frame'],
+			documentUrlPatterns: ['http://*/*', 'https://*/*']
+		});
+
 		for (const [index, item] of items.entries()) {
 			const text = response?.[item]?.message || item;
 
@@ -168,6 +175,17 @@ function updateContextMenu (language) {
 }
 
 chrome.contextMenus.onClicked.addListener(function (info) {
+	if (info.menuItemId === 'it-site-video-filters') {
+		let host = '';
+		try { host = new URL(info.frameUrl || info.pageUrl).hostname; } catch (e) { return; }
+		chrome.storage.local.get('video_filters_off_sites', function (items) {
+			const list = Array.isArray(items.video_filters_off_sites) ? items.video_filters_off_sites : [];
+			const i = list.indexOf(host);
+			if (i === -1) { list.push(host); } else { list.splice(i, 1); }
+			chrome.storage.local.set({ video_filters_off_sites: list });
+		});
+		return;
+	}
 	const isFirefox = chrome.runtime.getURL('').startsWith('moz-extension://');
 	const links = [
 		'https://www.improvedtube.com/donate',
