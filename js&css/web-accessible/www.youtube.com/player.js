@@ -3496,11 +3496,8 @@ ImprovedTube.jumpToKeyScene = function () {
 		const scriptTags = document.querySelectorAll('script');
 
 		for (let i = 0; i < scriptTags.length; i++) {
-			if (DATA.ytInitialData) { var ytIData = DATA.ytInitialData; }
-			else {
-			const scriptContent = scriptTags[i].textContent;
-			var ytIData = scriptContent.match(/var ytInitialData = ({.*?});/s);
-			}
+			// DATA.ytInitialData (fetched page) is the same kind of match result: [1] is the JSON
+			const ytIData = DATA.ytInitialData || scriptTags[i].textContent.match(/var ytInitialData = ({.*?});/s);
 
 			if (ytIData) {
 				try {

@@ -70,7 +70,7 @@ extension.features.youtubeHomePage = function (anything) {
 			prepend: true
 		});
 	} else {
-		var option = extension.storage.get('youtube_home_page');
+		const option = extension.storage.get('youtube_home_page');
 
 		window.removeEventListener('click', this.youtubeHomePage);
 
@@ -587,11 +587,13 @@ extension.features.watchLaterButtons = function (event) {
 --------------------------------------------------------------*/
 
 extension.features.font = function (changed) {
-	var option = extension.storage.get('font');
+	var option = extension.storage.get('font'),
+		link,
+		style;
 
 	if (option && option !== 'Default') {
-		var link = this.font.link || document.createElement('link'),
-			style = this.font.style || document.createElement('style');
+		link = this.font.link || document.createElement('link');
+		style = this.font.style || document.createElement('style');
 
 		link.rel = 'stylesheet';
 		link.href = '//fonts.googleapis.com/css2?family=' + option;
@@ -604,8 +606,8 @@ extension.features.font = function (changed) {
 		this.font.link = link;
 		this.font.style = style;
 	} else if (changed) {
-		var link = this.font.link,
-			style = this.font.style;
+		link = this.font.link;
+		style = this.font.style;
 
 		if (link) {
 			link.remove();
@@ -703,9 +705,7 @@ extension.features.markWatchedVideos = function (anything) {
 		var buttons = document.querySelectorAll('.it-mark-watched-videos');
 
 		for (var i = 0, l = buttons.length; i < l; i++) {
-			var button = buttons[i];
-
-			button.remove();
+			buttons[i].remove();
 		}
 	} else {
 		window.removeEventListener('mouseover', this.markWatchedVideos, true);
