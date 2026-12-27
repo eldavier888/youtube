@@ -40,8 +40,11 @@ ImprovedTube.shortcutsInit = function () {
 		}
 		if (potentialShortcut['keys'].size || potentialShortcut['wheel']) listening[camelName] = potentialShortcut;
 	}
+	// a volume step other than YouTube's own 5 needs the keydown listener too (arrow keys, #4441)
+	const volumeStep = Number(this.storage.shortcuts_volume_step),
+		customVolumeStep = volumeStep > 0 && volumeStep !== 5;
 	// initialize 'listeners' only if there are actual shortcuts active
-	if (Object.keys(listening).length) {
+	if (Object.keys(listening).length || customVolumeStep) {
 		for (const [name, handler] of Object.entries(this.shortcutsListeners)) {
 			// only one listener per handle
 			if (!listeners[name]) {

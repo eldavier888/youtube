@@ -270,4 +270,14 @@ describe('Issue #4441 — arrow key volume step override', () => {
 		expect(improvedTube.shortcutIncreaseVolume).toHaveBeenCalledTimes(2);
 		expect(player.getVolume()).toBe(52);
 	});
+
+	test('a custom step alone starts the key listener, without any other shortcut', () => {
+		expect(loadShortcuts({ volumeStep: 10 }).improvedTube.input.listeners.keydown).toBe(true);
+		expect(loadShortcuts({ volumeStep: '10' }).improvedTube.input.listeners.keydown).toBe(true);
+	});
+
+	test('the default step with no shortcuts leaves YouTube\'s own keys alone', () => {
+		expect(loadShortcuts({ volumeStep: 5 }).improvedTube.input.listeners.keydown).toBeUndefined();
+		expect(loadShortcuts({ volumeStep: null }).improvedTube.input.listeners.keydown).toBeUndefined();
+	});
 });

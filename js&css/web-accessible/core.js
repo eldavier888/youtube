@@ -270,6 +270,10 @@ document.addEventListener('it-message-from-extension', function () {
 					}
 					break
 
+				case 'shortcutsVolumeStep':
+					ImprovedTube.shortcutsInit();
+					break
+
 				case 'playerVideoFiltersButton':
 					if (ImprovedTube.storage.player_video_filters_button === false) {
 						ImprovedTube.elements.buttons['it-video-filters-button']?.remove();
