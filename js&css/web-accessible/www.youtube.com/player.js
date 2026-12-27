@@ -748,6 +748,9 @@ Picks the smallest quality that covers the player's size in REAL device pixels
 (CSS size x devicePixelRatio, so a 4K TV at 200% scaling counts as 3840x2160).
 Uses the larger of the box height and width*9/16, so a zoomed/cropped ultrawide
 fullscreen still asks for enough detail. Re-evaluated on resize/fullscreen.
+player_quality_extra: ask for one step more (up to 2160p). The higher stream carries
+more data, so it looks cleaner even when shrunk to the same size. If this PC drops
+frames with it, that video goes back to the matching size.
 ------------------------------------------------------------------------------*/
 ImprovedTube.qualityForPlayerSize = function () {
 	var video = this.elements.video || document.querySelector('video.html5-main-video'),
@@ -764,8 +767,14 @@ ImprovedTube.qualityForPlayerSize = function () {
 		// 10% tolerance: a 1150px-tall player is served fine by 1080p
 		if (heights[i] >= needed * 0.9) { pick = labels[i]; break; }
 	}
+	var extra = '';
+	if (this.storage.player_quality_extra !== false && this._qualityExtraOffFor !== location.href
+		&& labels.indexOf(pick) >= labels.indexOf('hd720') && labels.indexOf(pick) < labels.indexOf('hd2160')) {
+		pick = labels[labels.indexOf(pick) + 1];
+		extra = ' (one step sharper)';
+	}
 	// one console line per change, so the choice can be checked on a real page
-	var info = Math.round(rect.width) + 'x' + Math.round(rect.height) + ' at scaling ' + dpr + ' = ' + Math.round(needed) + ' real pixels tall, picked ' + pick;
+	var info = Math.round(rect.width) + 'x' + Math.round(rect.height) + ' at scaling ' + dpr + ' = ' + Math.round(needed) + ' real pixels tall, picked ' + pick + extra;
 	if (this._qualitySizeInfo !== info) {
 		this._qualitySizeInfo = info;
 		console.log('[ImprovedTube] Match quality to player size: player ' + info);
@@ -793,7 +802,31 @@ ImprovedTube.qualityAutoSizeInit = function () {
 	};
 	window.addEventListener('resize', function () { schedule(700); }, {passive: true});
 	document.addEventListener('fullscreenchange', function () { schedule(400); }, {passive: true});
+	// theater mode, side panels and "fit to window" change the player without resizing the window
+	if (typeof ResizeObserver === 'function' && this.elements.player) {
+		var lastHeight = 0;
+		new ResizeObserver(function (entries) {
+			var height = Math.round(entries[0].contentRect.height);
+			if (!height || height === lastHeight) return;
+			lastHeight = height;
+			schedule(700);
+		}).observe(this.elements.player);
+	}
 	document.addEventListener('yt-navigate-finish', function () { schedule(1500); });
+};
+
+// "One step sharper" must never cost smoothness: more than 3% dropped frames over
+// 10 s of playback turns it off for this video.
+ImprovedTube.qualityExtraCheck = function (video) {
+	var q = video && video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null, last = this._qualityExtraLast;
+	this._qualityExtraLast = q ? {url: location.href, height: video.videoHeight, total: q.totalVideoFrames, dropped: q.droppedVideoFrames} : null;
+	if (!q || !last || last.url !== location.href || last.height !== video.videoHeight || q.totalVideoFrames < last.total) return false;
+	var total = q.totalVideoFrames - last.total, dropped = q.droppedVideoFrames - last.dropped;
+	if (total < 100 || dropped <= total * 0.03 || this.storage.player_quality_extra === false || this._qualityExtraOffFor === location.href) return false;
+	this._qualityExtraOffFor = location.href;
+	console.log('[ImprovedTube] One step sharper: ' + dropped + ' of ' + total + ' frames dropped, back to the matching quality');
+	this.qualityAutoSizeUpdate();
+	return true;
 };
 
 /*------------------------------------------------------------------------------
@@ -807,6 +840,8 @@ ImprovedTube.qualityHoldInit = function () {
 	var order = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160', 'hd2880', 'highres'];
 	this._qualityHoldTimer = setInterval(function () {
 		var it = ImprovedTube, player = it.elements.player, video = it.elements.video;
+		if (video && !video.paused && !document.hidden && it.storage.player_quality_auto_size !== false) it.qualityExtraCheck(video);
+		else it._qualityExtraLast = null;
 		if (it.storage.player_quality_hold === false || !player || !player.getPlaybackQuality || !video || video.paused) return;
 		if (it.qualityBeforeBlur || document.hidden) return; // other quality features in control
 		var target = it.qualityTarget;

@@ -2082,6 +2082,11 @@ extension.skeleton.main.layers.section.player.on.click = {
 			text: 'qualityMatchPlayerSize',
 			value: true
 		},
+		player_quality_extra: {
+			component: 'switch',
+			text: 'qualityExtra',
+			value: true
+		},
 		player_quality_hold: {
 			component: 'switch',
 			text: 'qualityHold',

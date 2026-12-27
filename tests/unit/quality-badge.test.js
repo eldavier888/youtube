@@ -289,7 +289,7 @@ describe('match quality to player size', () => {
 			Math, console: {log: () => {}},
 			window: {devicePixelRatio: dpr},
 			document: {querySelector: () => null},
-			ImprovedTube: {elements: {video, player: video}, storage: {}}
+			ImprovedTube: {elements: {video, player: video}, storage: {player_quality_extra: false}}
 		};
 		vm.createContext(context);
 		vm.runInContext(SIZE_CODE, context);

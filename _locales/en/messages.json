@@ -3143,6 +3143,9 @@
   "qualityMatchPlayerSize": {
     "message": "Match quality to player size (e.g. 4K on a 4K TV / fullscreen)"
   },
+  "qualityExtra": {
+    "message": "One step sharper than needed (more data; turns itself off if frames drop)"
+  },
   "qualityHold": {
     "message": "Hold quality (recover after connection dips)"
   },
