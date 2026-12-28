@@ -1466,6 +1466,41 @@ ImprovedTube.playerScreenshotButton = function () {
 };
 
 /*------------------------------------------------------------------------------
+OPEN IN CLEARPLAY BUTTON  (player_clearplay_button)
+Hands the video and its position to the ClearPlay desktop player through its
+clearplay: link and pauses here. Edge asks before it opens the app.
+------------------------------------------------------------------------------*/
+ImprovedTube.clearplayLink = function () {
+	var url = new URL(location.href), player = this.elements.player,
+		id = url.searchParams.get('v') || (url.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]{11})/) || [])[1];
+	if (!id || !/^[\w-]{11}$/.test(id)) return null;
+	var data = player && player.getVideoData ? player.getVideoData() : null,
+		time = player && player.getCurrentTime && !(data && data.isLive) ? Math.floor(player.getCurrentTime()) : 0;
+	return 'clearplay://youtube?v=' + id + (time > 0 ? '&t=' + time : '');
+};
+
+ImprovedTube.playerClearplayButton = function () {
+	if (this.storage.player_clearplay_button === false) return;
+	var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
+		path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	svg.setAttributeNS(null, 'viewBox', '0 0 24 24');
+	path.setAttributeNS(null, 'd', 'M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z');
+	svg.appendChild(path);
+	this.createPlayerButton({
+		id: 'it-clearplay-button',
+		child: svg,
+		opacity: 0.85,
+		onclick: function () {
+			var link = ImprovedTube.clearplayLink();
+			if (!link) return;
+			if (ImprovedTube.elements.player && ImprovedTube.elements.player.pauseVideo) ImprovedTube.elements.player.pauseVideo();
+			location.assign(link);
+		},
+		title: 'Open in ClearPlay'
+	});
+};
+
+/*------------------------------------------------------------------------------
 VIDEO FILTERS BUTTON
 ------------------------------------------------------------------------------*/
 ImprovedTube.playerVideoFiltersButton = function () {

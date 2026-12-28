@@ -1358,6 +1358,9 @@
   "screen": {
     "message": "Screen"
   },
+  "openInClearplay": {
+    "message": "Open in ClearPlay (desktop player with high-end upscaling)"
+  },
   "screenshot": {
     "message": "🖼️ Screenshot"
   },

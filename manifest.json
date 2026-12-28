@@ -3,7 +3,7 @@
   "short_name": "ImprovedTube",
   "name": "'Improve YouTube!' 🎧 (for YouTube & Videos)",
   "description": "__MSG_description_ext__",
-  "version": "4.2032",
+  "version": "4.2033",
   "default_locale": "en",
   "icons": {
     "16": "menu/icons/16.png",

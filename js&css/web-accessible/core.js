@@ -357,6 +357,10 @@ document.addEventListener('it-message-from-extension', function () {
 					}
 					break
 
+				case 'playerClearplayButton':
+					if (ImprovedTube.storage.player_clearplay_button === false) ImprovedTube.elements.buttons['it-clearplay-button']?.remove();
+					break
+
 				case 'playerCinemaModeButton':
 					if (ImprovedTube.storage.player_cinema_mode_button === false) {
 						if (ImprovedTube.elements.buttons['it-cinema-mode-button']) {

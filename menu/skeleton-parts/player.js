@@ -2450,6 +2450,12 @@ extension.skeleton.main.layers.section.player.on.click = {
 			text: 'screenshot',
 			id: 'player_screenshot_button'
 		},
+		player_clearplay_button: {
+			component: 'switch',
+			text: 'openInClearplay',
+			value: true,
+			tags: 'external player mpv upscaling'
+		},
 		embed_subtitle: {
 			component: 'switch',
 			text: 'Subtitle_Capture_including_the_current_words',
