@@ -193,6 +193,8 @@ ImprovedTube.init = function () {
 		try { if (ImprovedTube.lastWatchedOverlay) ImprovedTube.lastWatchedOverlay(); } catch (e) { console.error('[LWO] page-data-updated error', e); }
 		try { if (ImprovedTube.videoFilters) { ImprovedTube.videoFiltersWatch(); ImprovedTube.videoFilters(); } } catch (e) {}
 	});
+	// not only on yt-page-data-updated: on some loads that event has already passed, and filters never followed the video
+	try { if (this.videoFiltersWatch) this.videoFiltersWatch(); } catch (e) { console.warn('[ImprovedTube] video filters:', e); }
 	this.pageType();
 	this.playerOnPlay();
 	this.playerSDR();

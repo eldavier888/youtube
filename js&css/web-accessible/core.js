@@ -265,6 +265,7 @@ document.addEventListener('it-message-from-extension', function () {
 				case 'videoFiltersGpuPriority':
 				case 'videoFilterRenderer':
 				case 'videoFilterDeband':
+				case 'playerRestoreOldVideos':
 					if (typeof ImprovedTube.videoFilters === 'function') {
 						ImprovedTube.videoFilters();
 					}

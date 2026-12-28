@@ -53,11 +53,13 @@ ImprovedTube.videoFilters = function () {
 	   none at 1:1 (4K on 4K), more for 1080p on a 4K TV, most for 480p blown up. */
 	const video = this.elements.video || document.querySelector('video.html5-main-video');
 	let adaptive = 0, adaptiveRadius = 0.6, scale = 1;
+	// old / low-quality video (up to 480p): AI restoration, its own switch, see video-restore.js
+	const restore = !!this.restore && this.restore.wanted(video);
 	// the filters button / "Activate" is the master switch: off means everything off (incl. adaptive)
 	if (activate && (st.video_filter_adaptive_sharpen === true || preset === 'sharp') && video && video.videoHeight) {
 		const rect = video.getBoundingClientRect();
 		const shown = Math.min(rect.height, rect.width * video.videoHeight / Math.max(video.videoWidth, 1)) * (window.devicePixelRatio || 1);
-		scale = shown / video.videoHeight;
+		scale = shown / video.videoHeight / (restore ? 3 : 1); // restoration already enlarges 3x
 		const strength = num(st.video_filter_adaptive_strength, 1); // 0.5 subtle .. 2 strong
 		if (scale > 1.1) {
 			adaptive = Math.min((scale - 1) * 0.45, 1.2) * strength;
@@ -93,21 +95,22 @@ ImprovedTube.videoFilters = function () {
 
 	/* WEBGL RENDERER: one GPU shader pass per frame for everything, including the
 	   effects SVG can't do well (CAS sharpening, true vibrance, debanding). */
-	if ((st.video_filter_renderer === 'webgl' || preset === 'sharp') && !gpuPriority && (!neutral || deband > 0) && this.glVideo && video && !this.glVideo.tooSlowFor(video)) {
+	const filtering = !neutral || deband > 0;
+	if ((restore || ((st.video_filter_renderer === 'webgl' || preset === 'sharp') && filtering)) && !gpuPriority && this.glVideo && video && !this.glVideo.tooSlowFor(video)) {
 		const ok = this.glVideo.start(video, {
 			brightness: b / 100, contrast: c / 100, saturation: s / 100, hue: h,
 			gamma: g, temperature: temp / 100, shadows: shadows / 100,
 			vibrance: vibrance / 100, sharpen: Math.min(sh / 3 + adaptive * 0.6, 1),
-			soften: soften, clarity: clarity, deband: deband
+			soften: soften, clarity: clarity, deband: deband, restore: restore
 		});
 		if (ok) {
 			if (styleEl) styleEl.remove();
 			if (svgEl) svgEl.remove();
-			if (btn) { btn.style.opacity = '1'; btn.classList.add('it-video-filters-active'); }
-			if (!this._videoFiltersOn && st.video_filters_gpu_notice !== false && this.showStatus && this.elements.player) {
+			if (btn) { btn.style.opacity = filtering ? '1' : '0.55'; btn.classList.toggle('it-video-filters-active', filtering); }
+			if (filtering && !this._videoFiltersOn && st.video_filters_gpu_notice !== false && this.showStatus && this.elements.player) {
 				try { this.showStatus('Enhanced renderer on – GPU video enhancement paused'); } catch (e) {}
 			}
-			this._videoFiltersOn = true;
+			this._videoFiltersOn = filtering;
 			return;
 		}
 		// WebGL unavailable or video frames not readable -> fall through to SVG filters
@@ -260,6 +263,7 @@ ImprovedTube.videoFiltersWatch = function () {
 	};
 	hookPlayer();
 	document.addEventListener('yt-navigate-finish', () => { hookPlayer(); later(); });
+	later(); // the video may be loaded already
 };
 
 /*------------------------------------------------------------------------------
@@ -374,11 +378,22 @@ ImprovedTube.glVideo = {
 		if (now - g.start < 2000) return false;
 		const got = delivered - g.delivered, done = drawn - g.drawn;
 		g.slow = got >= 20 && done < got * 0.9 ? g.slow + 1 : 0;
+		if (got) this.frameTime = (now - g.start) / got; // ms between two frames of this video
 		g.start = now; g.delivered = delivered; g.drawn = drawn;
 		return g.slow >= 2;
 	},
 	tooSlowFor: function (video) { return !!video && this.level >= this.LEVEL_PIXELS.length && this._levelSrc === video.currentSrc; },
 	stepDown: function () {
+		// restoration is the most work, so it goes first; the filters themselves stay as they are
+		if (this.params && this.params.restore && ImprovedTube.restore) {
+			this.guardReset();
+			// a page that is still loading also skips frames: then restoration is not the cause, keep it
+			if (!ImprovedTube.restore.tooSlow(this.frameTime)) return;
+			ImprovedTube.restore.giveUp(this.video);
+			console.log('[ImprovedTube] Restoration could not keep up, switched off for this video');
+			ImprovedTube.videoFilters();
+			return;
+		}
 		this.level = (this.level || 0) + 1;
 		this.guardReset();
 		const heavy = this.level >= this.LEVEL_PIXELS.length;
@@ -499,10 +514,17 @@ ImprovedTube.glVideo = {
 		if (v.readyState < 2) { this.canvas.style.visibility = 'hidden'; return; }
 		if (this.canvas.style.visibility === 'hidden') { this.canvas.style.visibility = ''; }
 		const W = this.canvas.width, H = this.canvas.height;
+		// restoration: the AI model cleans and enlarges the frame 3x, everything below then works on its result
+		let source = v, srcW = v.videoWidth, srcH = v.videoHeight;
+		if (P.restore && ImprovedTube.restore) {
+			const restored = ImprovedTube.restore.frame(v);
+			if (restored === 'busy') { this._dirty = true; return; } // graphics card still on earlier frames: try again at the next refresh
+			if (restored) { source = restored; srcW = restored.width; srcH = restored.height; }
+		}
 		// upload the current video frame
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, this.texVideo);
-		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); }
+		try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); }
 		catch (e) { this.failed = true; this.stop(); ImprovedTube.videoFilters(); return; }
 		// (re)size the screen-size target when the player size changes
 		gl.activeTexture(gl.TEXTURE1);
@@ -519,8 +541,8 @@ ImprovedTube.glVideo = {
 		gl.useProgram(this.progDown);
 		gl.uniform1i(this.uD.t, 0);
 		gl.uniform1f(this.uD.flip, 1);
-		gl.uniform2f(this.uD.srcPx, 1 / v.videoWidth, 1 / v.videoHeight);
-		gl.uniform2f(this.uD.ratio, v.videoWidth / W, v.videoHeight / H);
+		gl.uniform2f(this.uD.srcPx, 1 / srcW, 1 / srcH);
+		gl.uniform2f(this.uD.ratio, srcW / W, srcH / H);
 		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 		// PASS 2: effects on real screen pixels -> canvas
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -536,7 +558,7 @@ ImprovedTube.glVideo = {
 		gl.uniform1f(u.sha, P.shadows); gl.uniform1f(u.vib, P.vibrance);
 		// shrinking (e.g. 4K in a smaller player) softens: add a light, measured compensation so
 		// "no extra sharpness" looks as crisp as the browser's own scaler, then the user's amount on top
-		const shrink = Math.max(v.videoWidth / W, v.videoHeight / H);
+		const shrink = Math.max(srcW / W, srcH / H);
 		const comp = shrink > 1.1 ? (this.COMP ?? 0.3) : 0;
 		gl.uniform1f(u.shp, Math.min(P.sharpen + comp, 1));
 		gl.uniform1f(u.sof, P.soften); gl.uniform1f(u.cla, P.clarity); gl.uniform1f(u.deb, P.deband);
@@ -573,16 +595,22 @@ ImprovedTube.glVideo = {
 		// without timestamps: stay subscribed to new frames, which keeps the counter live
 		const keepLive = () => { if (v.requestVideoFrameCallback && self.looping && self.video === v && self._loopGen === gen) v.requestVideoFrameCallback(keepLive); };
 		if (!stamps) keepLive();
+		/* What the video delivered, for the guard. The counter lags on a covered video, so
+		   count new timestamps too and believe whichever saw more. */
+		let seen = 0, startQ = -1;
 		const tick = () => {
 			if (!self.looping || self.video !== v || self._loopGen !== gen) return;
 			const q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : -2;
 			const seeked = v.paused && v.currentTime !== lastTime; // frame stepping / seeking while paused
-			if (newFrame(q) || seeked || self._dirty) {
+			if (startQ < 0 || q < lastQ) { startQ = q; seen = 0; } // first tick or a new stream
+			const fresh = newFrame(q);
+			if (fresh) seen++;
+			if (fresh || seeked || self._dirty) {
 				lastQ = q; lastTime = v.currentTime; self._dirty = false;
 				self.draw();
 			}
 			if (v.paused || v.seeking || document.hidden || q < 0) self.guardReset();
-			else if (self.guardStep(performance.now(), q, self.frames || 0)) self.stepDown();
+			else if (self.guardStep(performance.now(), Math.max(q - startQ, seen), self.frames || 0)) self.stepDown();
 			requestAnimationFrame(tick);
 		};
 		requestAnimationFrame(tick);

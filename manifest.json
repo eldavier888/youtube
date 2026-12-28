@@ -3,7 +3,7 @@
   "short_name": "ImprovedTube",
   "name": "'Improve YouTube!' 🎧 (for YouTube & Videos)",
   "description": "__MSG_description_ext__",
-  "version": "4.2033",
+  "version": "4.2034",
   "default_locale": "en",
   "icons": {
     "16": "menu/icons/16.png",
@@ -97,6 +97,8 @@
         "js&css/web-accessible/functions.js",
         "js&css/web-accessible/www.youtube.com/appearance.js",
         "js&css/web-accessible/video-filters-engine.js",
+        "js&css/web-accessible/video-restore.js",
+        "js&css/web-accessible/video-restore-model.js",
         "js&css/web-accessible/www.youtube.com/player.js",
         "js&css/web-accessible/www.youtube.com/themes.js",
         "js&css/web-accessible/www.youtube.com/playlist.js",

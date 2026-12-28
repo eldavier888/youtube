@@ -79,6 +79,8 @@ const pageWorldFiles = [
 	'/js&css/web-accessible/functions.js',
 	'/js&css/web-accessible/www.youtube.com/appearance.js',
 	'/js&css/web-accessible/video-filters-engine.js',
+	'/js&css/web-accessible/video-restore.js',
+	'/js&css/web-accessible/video-restore-model.js',
 	'/js&css/web-accessible/www.youtube.com/themes.js',
 	'/js&css/web-accessible/www.youtube.com/player.js',
 	'/js&css/web-accessible/www.youtube.com/playlist.js',

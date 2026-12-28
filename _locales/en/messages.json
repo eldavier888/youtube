@@ -1358,6 +1358,9 @@
   "screen": {
     "message": "Screen"
   },
+  "restoreOldVideos": {
+    "message": "Restore old and low-quality videos (AI, up to 480p)"
+  },
   "openInClearplay": {
     "message": "Open in ClearPlay (desktop player with high-end upscaling)"
   },

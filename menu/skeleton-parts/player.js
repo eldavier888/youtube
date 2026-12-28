@@ -111,6 +111,11 @@ extension.skeleton.main.layers.section.player.on.click = {
 			text: 'ambientLighting',
 			value: true
 		},
+		player_restore_old_videos: {
+			component: 'switch',
+			text: 'restoreOldVideos',
+			value: true
+		},
 		video_filters: {
 			component: 'button',
 			text: 'videoFilters',
